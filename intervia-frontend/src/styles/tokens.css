@@ -1,0 +1,16 @@
+:root {
+  --color-paper: #f0ede4;
+  --color-canvas: #f8f6ef;
+  --color-white: #fff;
+  --color-ink: #252a23;
+  --color-muted: #75796e;
+  --color-teal: #245a50;
+  --color-orange: #f1a461;
+  --color-orange-hover: #ea9650;
+  --color-border: #e3e1d7;
+  --color-sage: #e5ecd8;
+  --color-apricot: #ffe2bf;
+  --color-lavender: #eae7f3;
+  --radius-card: 18px;
+  --font-body: 'Trebuchet MS', Arial, sans-serif;
+}
