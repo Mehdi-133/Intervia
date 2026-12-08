@@ -27,3 +27,20 @@ Completed, assigned and in-progress views share their respective detail pages; l
 
 ## Setup stage
 This is the IN-74 architecture scaffold. Source files are placeholders. Package initialization, dependency installation, scripts, environment configuration and technical startup are handled in IN-75. Docker is handled in IN-76. Feature code is implemented through the user stories.
+
+## API proxy in local development
+
+Open the platform at `http://localhost:5174`. React uses `/api` as the API base URL
+(from `src/config/env.js`), so browser requests stay on the frontend origin.
+Vite forwards `/api` requests without stripping the prefix:
+
+- Docker Compose: `http://backend:3000` through `API_PROXY_TARGET`.
+- Local startup: `http://localhost:3000` through the frontend `.env`.
+
+`API_PROXY_TARGET` is a server-side Vite setting; it is not exposed as a browser
+`VITE_*` variable. Keep `CLIENT_ORIGIN=http://localhost:5174` on the backend:
+Docker service names do not change the browser's origin.
+
+Example request from a page on port 5174: `fetch('/api/health')`.
+The Vite proxy is for development. A production deployment needs its own reverse
+proxy or an explicitly configured public API address.
