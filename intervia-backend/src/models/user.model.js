@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import locationSchema from "./schemas/location.model.js";
 
 const userSchema = new mongoose.Schema(
   {

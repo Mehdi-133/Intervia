@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { env } from "./config/env.js";
+import authRoutes from "./routes/auth.routes.js";
 import { notFound } from "./middlewares/not-found.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -17,6 +18,8 @@ app.get("/api/health", (req, res) => {
     service: "intervia-backend",
   });
 });
+app.use("/api/auth", authRoutes);
+
 app.use(notFound);
 app.use(errorHandler);
 
