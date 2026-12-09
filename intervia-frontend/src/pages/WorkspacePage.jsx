@@ -1,0 +1,28 @@
+import { useNavigate } from 'react-router';
+import { LogOut } from 'lucide-react';
+import Brand from '../components/ui/Brand.jsx';
+import Button from '../components/ui/Button.jsx';
+import { useAuth } from '../hooks/useAuth.js';
+
+export default function WorkspacePage() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const roleName = user.role === 'client' ? 'Client' : 'Technician';
+
+  function handleLogout() {
+    logout();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <main className="session-page">
+      <section className="session-card">
+        <Brand />
+        <p className="eyebrow">YOUR INTERVIA WORKSPACE</p>
+        <h1>{roleName} workspace</h1>
+        <p>You’re signed in. Your {roleName.toLowerCase()} tools will be available here soon.</p>
+        <Button variant="secondary" onClick={handleLogout}><LogOut size={17} aria-hidden="true" /> Sign out</Button>
+      </section>
+    </main>
+  );
+}

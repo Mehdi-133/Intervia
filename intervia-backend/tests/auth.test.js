@@ -11,7 +11,6 @@ const password = "InterviaTest123!";
 let user;
 
 beforeAll(async () => {
-  // Only connect to the dedicated test database, never the development database.
   if (
     !env.mongoTestUri ||
     new URL(env.mongoTestUri).pathname !== "/intervia_test"
@@ -31,7 +30,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    // Delete only the account this test run created.
     if (user) {
       await User.deleteOne({ _id: user._id });
     }
