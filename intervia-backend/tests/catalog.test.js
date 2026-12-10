@@ -9,8 +9,8 @@ import Site from "../src/models/site.model.js";
 import User from "../src/models/user.model.js";
 
 const fixture = randomUUID();
-const [clientA, clientB, technician, activeSector, inactiveSector, siteA, siteB] =
-  Array.from({ length: 7 }, () => new mongoose.Types.ObjectId());
+const [clientA, clientB, technician, activeSector, inactiveSector, siteA, siteB, alternateSector] =
+  Array.from({ length: 8 }, () => new mongoose.Types.ObjectId());
 
 function asUser(id, apiRequest) {
   const token = jwt.sign({}, env.jwtSecret, {
@@ -34,6 +34,7 @@ beforeAll(async () => {
   ]);
   await Sector.create([
     { _id: activeSector, code: `ACTIVE-${fixture}`, label: "Active sector" },
+    { _id: alternateSector, code: `ALTERNATE-${fixture}`, label: "Alternate active sector" },
     { _id: inactiveSector, code: `INACTIVE-${fixture}`, label: "Inactive sector", active: false },
   ]);
   const location = { type: "Point", coordinates: [-7.619, 33.592] };
@@ -49,7 +50,7 @@ afterAll(async () => {
   try {
     await Promise.all([
       Site.deleteMany({ owner: { $in: [clientA, clientB, technician] } }),
-      Sector.deleteMany({ _id: { $in: [activeSector, inactiveSector] } }),
+      Sector.deleteMany({ _id: { $in: [activeSector, inactiveSector, alternateSector] } }),
       User.deleteMany({ _id: { $in: [clientA, clientB, technician] } }),
     ]);
   } finally {
@@ -154,6 +155,8 @@ describe("PATCH /api/sites/:id", () => {
     await patchSite(clientB, { name: "Renamed" }).expect(404);
     await asUser(clientB, request(app).get(path)).expect(404);
     await patchSite(clientA, { owner: clientB.toString() }).expect(400);
+    const { body } = await asUser(clientA, request(app).get(path)).expect(200);
+    expect(body.site).toMatchObject({ owner: clientA.toString(), name: "Site A" });
   });
 
   test("accepts valid geography before reporting and rejects it after the first report", async () => {
@@ -161,8 +164,8 @@ describe("PATCH /api/sites/:id", () => {
     await patchSite(clientA, { location: { ...location, coordinates: [181, 0] } }).expect(400);
     const details = await asUser(clientA, request(app).get(path)).expect(200);
     expect(details.body.site.geographyLocked).toBe(false);
-    const edited = await patchSite(clientA, { location }).expect(200);
-    expect(edited.body.site.location).toEqual(location);
+    const edited = await patchSite(clientA, { location, sector: alternateSector.toString() }).expect(200);
+    expect(edited.body.site).toMatchObject({ location, sector: alternateSector.toString() });
 
     const reports = mongoose.connection.collection("interventions");
     const reportId = new mongoose.Types.ObjectId();
@@ -174,17 +177,21 @@ describe("PATCH /api/sites/:id", () => {
         name: "Rejected rename",
         location: { ...location, coordinates: [-7.6, 33.6] },
       }).expect(409);
-      await patchSite(clientA, { sector: inactiveSector.toString() }).expect(409);
+      await patchSite(clientA, { sector: activeSector.toString() }).expect(409);
+      const persisted = await asUser(clientA, request(app).get(path)).expect(200);
+      expect(persisted.body.site).toMatchObject({
+        name: edited.body.site.name, location, sector: alternateSector.toString(),
+      });
 
       const updated = await patchSite(clientA, {
         name: "Updated name",
         address: "Updated address",
         location,
-        sector: activeSector.toString(),
+        sector: alternateSector.toString(),
       }).expect(200);
       expect(updated.body.site).toMatchObject({
         name: "Updated name", address: "Updated address",
-        sector: activeSector.toString(), location,
+        sector: alternateSector.toString(), location,
       });
     } finally {
       await reports.deleteOne({ _id: reportId });
