@@ -1,0 +1,43 @@
+import { Suspense } from 'react';
+import { Link, Outlet, useMatch } from 'react-router';
+import Sidebar from '../components/layout/Sidebar.jsx';
+import { useAuth } from '../hooks/useAuth.js';
+import '../styles/client-sites.css';
+
+export default function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const newSite = useMatch('/client/sites/new');
+  const displayName = user.name?.trim() || 'Client';
+  const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+  const now = new Date();
+
+  return (
+    <div className="dashboard-shell">
+      <Sidebar initials={initials} name={displayName} onLogout={logout} />
+      <div className="dashboard-content">
+        <header className="dashboard-header">
+          <nav aria-label="Breadcrumb" className="dashboard-breadcrumb">
+            <Link to="/client">Client workspace</Link>
+            <span aria-hidden="true">/</span>
+            {newSite ? (
+              <>
+                <Link to="/client/sites">Sites</Link>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">New site</span>
+              </>
+            ) : <span aria-current="page">Sites</span>}
+          </nav>
+          <div className="dashboard-header__account">
+            <time dateTime={now.toISOString()}>{now.toLocaleDateString('en-US', { dateStyle: 'medium' })}</time>
+            <span className="dashboard-avatar" aria-label={displayName} title={displayName}>{initials}</span>
+          </div>
+        </header>
+        <main className="dashboard-main">
+          <Suspense fallback={<p role="status">Loading workspace…</p>}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
+    </div>
+  );
+}

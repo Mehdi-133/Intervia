@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router';
-import { LogOut } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { LogOut, MapPin } from 'lucide-react';
 import Brand from '../components/ui/Brand.jsx';
 import Button from '../components/ui/Button.jsx';
 import { useAuth } from '../hooks/useAuth.js';
@@ -20,8 +20,17 @@ export default function WorkspacePage() {
         <Brand />
         <p className="eyebrow">YOUR INTERVIA WORKSPACE</p>
         <h1>{roleName} workspace</h1>
-        <p>You’re signed in. Your {roleName.toLowerCase()} tools will be available here soon.</p>
-        <Button variant="secondary" onClick={handleLogout}><LogOut size={17} aria-hidden="true" /> Sign out</Button>
+        {user.role === 'client' ? (
+          <p>View your saved sites and find them on the map.</p>
+        ) : <p>You’re signed in. Your technician tools will be available here soon.</p>}
+        <div className="session-actions">
+          {user.role === 'client' && (
+            <Link className="ui-button ui-button--primary" to="/client/sites">
+              <MapPin size={17} aria-hidden="true" /> View sites
+            </Link>
+          )}
+          <Button variant="secondary" onClick={handleLogout}><LogOut size={17} aria-hidden="true" /> Sign out</Button>
+        </div>
       </section>
     </main>
   );

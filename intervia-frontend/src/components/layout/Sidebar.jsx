@@ -1,0 +1,25 @@
+import { LayoutDashboard, LogOut, MapPin } from 'lucide-react';
+import { NavLink } from 'react-router';
+import Brand from '../ui/Brand.jsx';
+
+export default function Sidebar({ initials, name, onLogout }) {
+  return (
+    <aside className="dashboard-rail">
+      <Brand iconOnly />
+      <nav aria-label="Client navigation" className="dashboard-rail__nav">
+        <NavLink className="dashboard-rail__action" to="/client" end aria-label="Workspace" title="Workspace">
+          <LayoutDashboard size={22} aria-hidden="true" />
+        </NavLink>
+        <NavLink className="dashboard-rail__action" to="/client/sites" aria-label="My sites" title="My sites">
+          <MapPin size={22} aria-hidden="true" />
+        </NavLink>
+      </nav>
+      <div className="dashboard-rail__account">
+        <span className="dashboard-avatar" title={name} aria-hidden="true">{initials}</span>
+        <button className="dashboard-rail__action" type="button" onClick={onLogout} aria-label="Sign out" title="Sign out">
+          <LogOut size={21} aria-hidden="true" />
+        </button>
+      </div>
+    </aside>
+  );
+}
