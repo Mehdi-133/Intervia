@@ -7,3 +7,10 @@ export async function getSites(token, signal) {
   });
   return data.sites;
 }
+
+export async function createSite(token, payload) {
+  const { data } = await api.post('/sites', payload, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.site;
+}
