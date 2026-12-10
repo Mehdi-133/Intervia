@@ -14,3 +14,18 @@ export async function createSite(token, payload) {
   });
   return data.site;
 }
+
+export async function getSite(token, siteId, signal) {
+  const { data } = await api.get(`/sites/${encodeURIComponent(siteId)}`, {
+    signal,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.site;
+}
+
+export async function updateSite(token, siteId, changes) {
+  const { data } = await api.patch(`/sites/${encodeURIComponent(siteId)}`, changes, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.site;
+}

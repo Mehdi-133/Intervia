@@ -7,6 +7,7 @@ import '../styles/client-sites.css';
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const newSite = useMatch('/client/sites/new');
+  const editSite = useMatch('/client/sites/:siteId/edit');
   const displayName = user.name?.trim() || 'Client';
   const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const now = new Date();
@@ -19,11 +20,11 @@ export default function DashboardLayout() {
           <nav aria-label="Breadcrumb" className="dashboard-breadcrumb">
             <Link to="/client">Client workspace</Link>
             <span aria-hidden="true">/</span>
-            {newSite ? (
+            {newSite || editSite ? (
               <>
                 <Link to="/client/sites">Sites</Link>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page">New site</span>
+                <span aria-current="page">{editSite ? 'Edit site' : 'New site'}</span>
               </>
             ) : <span aria-current="page">Sites</span>}
           </nav>

@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react';
+import { Link } from 'react-router';
 import Button from '../ui/Button.jsx';
 
 export default function SiteCard({ site, selected, sectorLabel, onSelect }) {
@@ -21,7 +22,7 @@ export default function SiteCard({ site, selected, sectorLabel, onSelect }) {
         </div>
       </div>
       <div className="site-card__actions">
-        <Button variant="secondary" disabled title="Site editing is coming soon">Edit details</Button>
+        <Link className="ui-button ui-button--secondary" to={`/client/sites/${site._id}/edit`}>Edit details</Link>
         <Button disabled title={sectorLabel ? 'Breakdown reporting is coming soon' : 'An active sector is required'}>
           Report breakdown
         </Button>

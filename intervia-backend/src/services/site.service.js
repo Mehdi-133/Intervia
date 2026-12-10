@@ -12,6 +12,17 @@ export async function createSite(ownerId, { name, address, sector, location }) {
   return insertSite({ name, address, owner: ownerId, sector, location });
 }
 
+async function geographyIsLocked(site) {
+  return Boolean(site.firstReportAt) || await hasSiteReports(site._id);
+}
+
+export async function getSiteDetails(siteId, ownerId) {
+  const site = await findOwnedSite(siteId, ownerId);
+  if (!site) throw new AppError("Site not found", 404);
+
+  return { ...site.toObject(), geographyLocked: await geographyIsLocked(site) };
+}
+
 export async function updateSite(siteId, ownerId, changes) {
   const site = await findOwnedSite(siteId, ownerId);
   if (!site) throw new AppError("Site not found", 404);
@@ -25,7 +36,7 @@ export async function updateSite(siteId, ownerId, changes) {
   }
 
   const changesGeography = updates.sector !== undefined || updates.location !== undefined;
-  if (changesGeography && (site.firstReportAt || await hasSiteReports(site._id))) {
+  if (changesGeography && await geographyIsLocked(site)) {
     throw new AppError("Location and sector are locked after the first report", 409);
   }
   if (updates.sector && !(await activeSectorExists(updates.sector))) {

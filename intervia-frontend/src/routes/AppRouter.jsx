@@ -11,6 +11,8 @@ import DashboardLayout from '../layouts/DashboardLayout.jsx';
 const SitesPage = lazy(() => import('../pages/client/SitesPage.jsx'));
 const CreateSitePage = lazy(() => import('../pages/client/CreateSitePage.jsx'));
 
+const EditSitePage = lazy(() => import('../pages/client/EditSitePage.jsx'));
+
 export default function AppRouter() {
   return (
     <Routes>
@@ -22,6 +24,7 @@ export default function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route path="/client/sites" element={<SitesPage />} />
           <Route path="/client/sites/new" element={<CreateSitePage />} />
+          <Route path="/client/sites/:siteId/edit" element={<EditSitePage />} />
         </Route>
       </Route>
       <Route element={<ProtectedRoute roles={['technician']} />}>
