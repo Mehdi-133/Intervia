@@ -152,12 +152,15 @@ describe("PATCH /api/sites/:id", () => {
     await request(app).patch(path).send({ name: "Renamed" }).expect(401);
     await patchSite(technician, { name: "Renamed" }).expect(403);
     await patchSite(clientB, { name: "Renamed" }).expect(404);
+    await asUser(clientB, request(app).get(path)).expect(404);
     await patchSite(clientA, { owner: clientB.toString() }).expect(400);
   });
 
   test("accepts valid geography before reporting and rejects it after the first report", async () => {
     await patchSite(clientA, { sector: inactiveSector.toString() }).expect(400);
     await patchSite(clientA, { location: { ...location, coordinates: [181, 0] } }).expect(400);
+    const details = await asUser(clientA, request(app).get(path)).expect(200);
+    expect(details.body.site.geographyLocked).toBe(false);
     const edited = await patchSite(clientA, { location }).expect(200);
     expect(edited.body.site.location).toEqual(location);
 
@@ -165,6 +168,8 @@ describe("PATCH /api/sites/:id", () => {
     const reportId = new mongoose.Types.ObjectId();
     await reports.insertOne({ _id: reportId, site: siteA });
     try {
+      const details = await asUser(clientA, request(app).get(path)).expect(200);
+      expect(details.body.site.geographyLocked).toBe(true);
       await patchSite(clientA, {
         name: "Rejected rename",
         location: { ...location, coordinates: [-7.6, 33.6] },
