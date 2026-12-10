@@ -1,0 +1,276 @@
+{
+  "info": {
+    "name": "Intervia US02 — Sectors and sites",
+    "description": "Run in order against the local development API after npm run seed. Set demoPassword to the value used for INTERVIA_SEED_PASSWORD.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "demoPassword",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Sites without a token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/sites"
+      }
+    },
+    {
+      "name": "Log in as client A",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login succeeds as client\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const { token, user } = pm.response.json();",
+              "  pm.expect(token).to.be.a(\"string\");",
+              "  pm.expect(user.role).to.eql(\"client\");",
+              "  pm.collectionVariables.set(\"clientAToken\", token);",
+              "  pm.collectionVariables.set(\"clientAId\", user.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"demo-client-a@intervia.test\",\n  \"password\": \"{{demoPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Log in as client B",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login succeeds as client\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const { token, user } = pm.response.json();",
+              "  pm.expect(token).to.be.a(\"string\");",
+              "  pm.expect(user.role).to.eql(\"client\");",
+              "  pm.collectionVariables.set(\"clientBToken\", token);",
+              "  pm.collectionVariables.set(\"clientBId\", user.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"demo-client-b@intervia.test\",\n  \"password\": \"{{demoPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "List active sectors",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Shows active demo sectors and hides the inactive sector\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const { sectors } = pm.response.json();",
+              "  const codes = sectors.map(sector => sector.code);",
+              "  pm.expect(codes).to.include.members([\"DEMO-ELEC\", \"DEMO-PLUMB\"]);",
+              "  pm.expect(codes).not.to.include(\"DEMO-LEGACY\");",
+              "  sectors.forEach(sector => pm.expect(sector.active).to.eql(true));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/secteurs",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientAToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Client A cannot override the owner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns only the signed-in client's seeded sites\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const { sites } = pm.response.json();",
+              "  pm.expect(sites).to.have.lengthOf(3);",
+              "  sites.forEach(site => pm.expect(site.owner).to.eql(pm.collectionVariables.get(\"clientAId\")));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/sites?owner={{clientBId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientAToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Client B lists their own sites",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns only the signed-in client's seeded sites\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const { sites } = pm.response.json();",
+              "  pm.expect(sites).to.have.lengthOf(3);",
+              "  sites.forEach(site => pm.expect(site.owner).to.eql(pm.collectionVariables.get(\"clientBId\")));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/sites",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{clientBToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Log in as technician",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login succeeds as technician\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const { token, user } = pm.response.json();",
+              "  pm.expect(token).to.be.a(\"string\");",
+              "  pm.expect(user.role).to.eql(\"technician\");",
+              "  pm.collectionVariables.set(\"techToken\", token);",
+              "  pm.collectionVariables.set(\"techId\", user.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"demo-tech-a@intervia.test\",\n  \"password\": \"{{demoPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Technician cannot list client sites",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/sites",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{techToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
