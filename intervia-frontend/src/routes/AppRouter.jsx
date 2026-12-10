@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
 import HomePage from '../pages/HomePage.jsx';
 import LoginPage from '../pages/auth/LoginPage.jsx';
@@ -5,6 +6,10 @@ import RegisterPage from '../pages/auth/RegisterPage.jsx';
 import WorkspacePage from '../pages/WorkspacePage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
+import DashboardLayout from '../layouts/DashboardLayout.jsx';
+
+const SitesPage = lazy(() => import('../pages/client/SitesPage.jsx'));
+const CreateSitePage = lazy(() => import('../pages/client/CreateSitePage.jsx'));
 
 export default function AppRouter() {
   return (
@@ -14,6 +19,10 @@ export default function AppRouter() {
       <Route path="/register" element={<RegisterPage />} />
       <Route element={<ProtectedRoute roles={['client']} />}>
         <Route path="/client" element={<WorkspacePage />} />
+        <Route element={<DashboardLayout />}>
+          <Route path="/client/sites" element={<SitesPage />} />
+          <Route path="/client/sites/new" element={<CreateSitePage />} />
+        </Route>
       </Route>
       <Route element={<ProtectedRoute roles={['technician']} />}>
         <Route path="/technician" element={<WorkspacePage />} />
