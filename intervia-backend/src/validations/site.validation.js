@@ -17,4 +17,10 @@ const createSiteSchema = z
   })
   .strict();
 
+export const updateSiteSchema = createSiteSchema
+  .partial()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    message: "Provide at least one field to update",
+  });
+
 export default createSiteSchema;

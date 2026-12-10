@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createSiteController, listSites } from "../controllers/site.controller.js";
+import { createSiteController, listSites, updateSiteController } from "../controllers/site.controller.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { authorizeRoles } from "../middlewares/role.middleware.js";
 
@@ -8,5 +8,7 @@ const authorizeClient = authorizeRoles("client");
 
 router.get("/", authenticate, authorizeClient, listSites);
 router.post("/", authenticate, authorizeClient, createSiteController);
+
+router.patch("/:id", authenticate, authorizeClient, updateSiteController);
 
 export default router;

@@ -139,3 +139,56 @@ describe("POST /api/sites", () => {
     expect(otherSites.body.sites.map((site) => site._id)).toEqual([siteB.toString()]);
   });
 });
+
+describe("PATCH /api/sites/:id", () => {
+  const path = `/api/sites/${siteA}`;
+  const location = { type: "Point", coordinates: [-7.62, 33.59] };
+
+  function patchSite(userId, updates) {
+    return asUser(userId, request(app).patch(path)).send(updates);
+  }
+
+  test("requires a client session and only lets the owner update the site", async () => {
+    await request(app).patch(path).send({ name: "Renamed" }).expect(401);
+    await patchSite(technician, { name: "Renamed" }).expect(403);
+    await patchSite(clientB, { name: "Renamed" }).expect(404);
+    await patchSite(clientA, { owner: clientB.toString() }).expect(400);
+  });
+
+  test("accepts valid geography before reporting and rejects it after the first report", async () => {
+    await patchSite(clientA, { sector: inactiveSector.toString() }).expect(400);
+    await patchSite(clientA, { location: { ...location, coordinates: [181, 0] } }).expect(400);
+    const edited = await patchSite(clientA, { location }).expect(200);
+    expect(edited.body.site.location).toEqual(location);
+
+    const reports = mongoose.connection.collection("interventions");
+    const reportId = new mongoose.Types.ObjectId();
+    await reports.insertOne({ _id: reportId, site: siteA });
+    try {
+      await patchSite(clientA, {
+        name: "Rejected rename",
+        location: { ...location, coordinates: [-7.6, 33.6] },
+      }).expect(409);
+      await patchSite(clientA, { sector: inactiveSector.toString() }).expect(409);
+
+      const updated = await patchSite(clientA, {
+        name: "Updated name",
+        address: "Updated address",
+        location,
+        sector: activeSector.toString(),
+      }).expect(200);
+      expect(updated.body.site).toMatchObject({
+        name: "Updated name", address: "Updated address",
+        sector: activeSector.toString(), location,
+      });
+    } finally {
+      await reports.deleteOne({ _id: reportId });
+    }
+  });
+
+  test("keeps geography locked when the site has a first-report timestamp", async () => {
+    await Site.updateOne({ _id: siteA }, { firstReportAt: new Date() });
+    await patchSite(clientA, { location: { ...location, coordinates: [-7.61, 33.6] } }).expect(409);
+    await patchSite(clientA, { address: "Updated after reporting" }).expect(200);
+  });
+});

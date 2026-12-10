@@ -27,6 +27,8 @@ const siteSchema = new mongoose.Schema({
     required: true,
   },
 
+  firstReportAt: Date,
+
   location: {
     type: locationSchema,
     required: true,

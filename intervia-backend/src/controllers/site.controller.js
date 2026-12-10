@@ -1,7 +1,7 @@
 import { findSitesByOwner } from "../repositories/site.repository.js";
-import { createSite } from "../services/site.service.js";
+import { createSite, updateSite } from "../services/site.service.js";
 import { AppError } from "../utils/AppError.js";
-import createSiteSchema from "../validations/site.validation.js";
+import createSiteSchema, { updateSiteSchema } from "../validations/site.validation.js";
 
 export async function listSites(req, res, next) {
   try {
@@ -21,6 +21,25 @@ export async function createSiteController(req, res, next) {
 
     const site = await createSite(req.user.id, result.data);
     return res.status(201).json({ site });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function updateSiteController(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      return next(new AppError("Invalid site ID", 400));
+    }
+
+    const result = updateSiteSchema.safeParse(req.body);
+    if (!result.success) {
+      return next(new AppError("Invalid site data", 400));
+    }
+
+    const site = await updateSite(id, req.user.id, result.data);
+    return res.status(200).json({ site });
   } catch (error) {
     return next(error);
   }
