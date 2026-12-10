@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { List, LoaderCircle, Plus } from 'lucide-react';
-import { Link } from 'react-router';
+import { Check, List, LoaderCircle, Plus } from 'lucide-react';
+import { Link, useLocation } from 'react-router';
 import SessionExpiredState from '../../components/auth/SessionExpiredState.jsx';
 import SiteCard from '../../components/sites/SiteCard.jsx';
 import SitesMap from '../../components/sites/SitesMap.jsx';
@@ -9,7 +8,7 @@ import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useActiveSectorsQuery } from '../../hooks/useActiveSectorsQuery.js';
 import { useAuth } from '../../hooks/useAuth.js';
-import { getSites } from '../../services/site.service.js';
+import { useSitesQuery } from '../../hooks/useSitesQuery.js';
 
 function AddSiteLink({ className = '' }) {
   return (
@@ -84,12 +83,9 @@ function SitesContent({ sitesQuery, sectorsQuery }) {
 
 export default function SitesPage() {
   const { user, token, logout } = useAuth();
-  const sitesQuery = useQuery({
-    queryKey: ['sites', user.id],
-    queryFn: ({ signal }) => getSites(token, signal),
-    enabled: Boolean(token),
-    retry: false,
-  });
+  const { state } = useLocation();
+  const createdSiteName = state?.clientId === user.id ? state.createdSiteName : null;
+  const sitesQuery = useSitesQuery(user.id, token);
   const sectorsQuery = useActiveSectorsQuery(token);
   const sessionExpired = sitesQuery.error?.response?.status === 401 || sectorsQuery.error?.response?.status === 401;
 
@@ -102,6 +98,11 @@ export default function SitesPage() {
         </div>
         {!sessionExpired && <AddSiteLink className="catalog-heading__action" />}
       </div>
+      {!sessionExpired && createdSiteName && (
+        <p className="catalog-notice catalog-notice--success" role="status">
+          <Check size={16} aria-hidden="true" /> {createdSiteName} was saved.
+        </p>
+      )}
       {sessionExpired
         ? <SessionExpiredState onSignIn={logout} />
         : <SitesContent sitesQuery={sitesQuery} sectorsQuery={sectorsQuery} />}

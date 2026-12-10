@@ -12,13 +12,13 @@ const fixture = randomUUID();
 const [clientA, clientB, technician, activeSector, inactiveSector, siteA, siteB] =
   Array.from({ length: 7 }, () => new mongoose.Types.ObjectId());
 
-function asUser(id, path) {
+function asUser(id, apiRequest) {
   const token = jwt.sign({}, env.jwtSecret, {
     subject: id.toString(),
     expiresIn: "1m",
     algorithm: "HS256",
   });
-  return request(app).get(path).set("Authorization", `Bearer ${token}`);
+  return apiRequest.set("Authorization", `Bearer ${token}`);
 }
 
 beforeAll(async () => {
@@ -48,7 +48,7 @@ afterAll(async () => {
 
   try {
     await Promise.all([
-      Site.deleteMany({ _id: { $in: [siteA, siteB] } }),
+      Site.deleteMany({ owner: { $in: [clientA, clientB, technician] } }),
       Sector.deleteMany({ _id: { $in: [activeSector, inactiveSector] } }),
       User.deleteMany({ _id: { $in: [clientA, clientB, technician] } }),
     ]);
@@ -62,7 +62,7 @@ test.each(["/api/secteurs", "/api/sites"])("GET %s rejects unauthenticated reque
 });
 
 test("the sector catalog excludes inactive sectors", async () => {
-  const { body } = await asUser(clientA, "/api/secteurs").expect(200);
+  const { body } = await asUser(clientA, request(app).get("/api/secteurs")).expect(200);
   const sectorIds = body.sectors.map((sector) => sector._id);
   expect(sectorIds).toContain(activeSector.toString());
   expect(sectorIds).not.toContain(inactiveSector.toString());
@@ -70,12 +70,125 @@ test("the sector catalog excludes inactive sectors", async () => {
 });
 
 test("each client sees only their own sites even when an owner query parameter is supplied", async () => {
-  const first = await asUser(clientA, `/api/sites?owner=${clientB}`).expect(200);
-  const second = await asUser(clientB, "/api/sites").expect(200);
+  const first = await asUser(clientA, request(app).get(`/api/sites?owner=${clientB}`)).expect(200);
+  const second = await asUser(clientB, request(app).get("/api/sites")).expect(200);
   expect(first.body.sites.map((site) => site._id)).toEqual([siteA.toString()]);
   expect(second.body.sites.map((site) => site._id)).toEqual([siteB.toString()]);
 });
 
 test("a technician cannot list client sites", async () => {
-  await asUser(technician, "/api/sites").expect(403);
+  await asUser(technician, request(app).get("/api/sites")).expect(403);
+});
+
+describe("POST /api/sites", () => {
+  const name = `Workshop ${fixture}`;
+  const siteInput = {
+    name: `  ${name}  `,
+    address: "  Casablanca  ",
+    sector: activeSector.toString(),
+    location: { type: "Point", coordinates: [-7.59, 33.57] },
+  };
+
+  function postSite(userId, data = siteInput) {
+    return asUser(userId, request(app).post("/api/sites")).send(data);
+  }
+
+  test("requires authentication", async () => {
+    await request(app).post("/api/sites").send(siteInput).expect(401);
+  });
+
+  test("rejects technicians", async () => {
+    await postSite(technician).expect(403);
+  });
+
+  test("rejects an invalid GeoJSON Point", async () => {
+    await postSite(clientA, {
+      ...siteInput,
+      location: { type: "Point", coordinates: [-7.59, 91] },
+    }).expect(400, { status: "error", message: "Invalid site data" });
+  });
+
+  test.each([
+    ["inactive", inactiveSector],
+    ["missing", new mongoose.Types.ObjectId()],
+  ])("rejects a sector that is %s", async (_case, sectorId) => {
+    await postSite(clientA, { ...siteInput, sector: sectorId.toString() })
+      .expect(400, { status: "error", message: "Select an active sector" });
+  });
+
+  test("rejects a client-supplied owner without creating a site", async () => {
+    const spoofedName = `Spoofed ${fixture}`;
+    await postSite(clientA, { ...siteInput, name: spoofedName, owner: clientB.toString() })
+      .expect(400, { status: "error", message: "Invalid site data" });
+    expect(await Site.exists({ name: spoofedName })).toBeNull();
+  });
+
+  test("creates a site for the signed-in client and keeps it out of other clients’ results", async () => {
+    const { body } = await postSite(clientA).expect(201);
+    expect(body.site).toMatchObject({
+      name,
+      address: "Casablanca",
+      owner: clientA.toString(),
+      sector: activeSector.toString(),
+      location: siteInput.location,
+    });
+
+    const ownerSites = await asUser(clientA, request(app).get("/api/sites")).expect(200);
+    const otherSites = await asUser(clientB, request(app).get("/api/sites")).expect(200);
+    expect(ownerSites.body.sites.map((site) => site._id)).toContain(body.site._id);
+    expect(otherSites.body.sites.map((site) => site._id)).toEqual([siteB.toString()]);
+  });
+});
+
+describe("PATCH /api/sites/:id", () => {
+  const path = `/api/sites/${siteA}`;
+  const location = { type: "Point", coordinates: [-7.62, 33.59] };
+
+  function patchSite(userId, updates) {
+    return asUser(userId, request(app).patch(path)).send(updates);
+  }
+
+  test("requires a client session and only lets the owner update the site", async () => {
+    await request(app).patch(path).send({ name: "Renamed" }).expect(401);
+    await patchSite(technician, { name: "Renamed" }).expect(403);
+    await patchSite(clientB, { name: "Renamed" }).expect(404);
+    await patchSite(clientA, { owner: clientB.toString() }).expect(400);
+  });
+
+  test("accepts valid geography before reporting and rejects it after the first report", async () => {
+    await patchSite(clientA, { sector: inactiveSector.toString() }).expect(400);
+    await patchSite(clientA, { location: { ...location, coordinates: [181, 0] } }).expect(400);
+    const edited = await patchSite(clientA, { location }).expect(200);
+    expect(edited.body.site.location).toEqual(location);
+
+    const reports = mongoose.connection.collection("interventions");
+    const reportId = new mongoose.Types.ObjectId();
+    await reports.insertOne({ _id: reportId, site: siteA });
+    try {
+      await patchSite(clientA, {
+        name: "Rejected rename",
+        location: { ...location, coordinates: [-7.6, 33.6] },
+      }).expect(409);
+      await patchSite(clientA, { sector: inactiveSector.toString() }).expect(409);
+
+      const updated = await patchSite(clientA, {
+        name: "Updated name",
+        address: "Updated address",
+        location,
+        sector: activeSector.toString(),
+      }).expect(200);
+      expect(updated.body.site).toMatchObject({
+        name: "Updated name", address: "Updated address",
+        sector: activeSector.toString(), location,
+      });
+    } finally {
+      await reports.deleteOne({ _id: reportId });
+    }
+  });
+
+  test("keeps geography locked when the site has a first-report timestamp", async () => {
+    await Site.updateOne({ _id: siteA }, { firstReportAt: new Date() });
+    await patchSite(clientA, { location: { ...location, coordinates: [-7.61, 33.6] } }).expect(409);
+    await patchSite(clientA, { address: "Updated after reporting" }).expect(200);
+  });
 });

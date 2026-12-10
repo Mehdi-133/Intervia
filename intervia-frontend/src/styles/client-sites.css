@@ -163,6 +163,8 @@
 .catalog-state .ui-button { width: 100%; }
 .catalog-state[role='status'] svg { animation: ui-spin 1.2s linear infinite; }
 .catalog-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; color: var(--color-muted); font-size: 12px; }
+.catalog-notice--success { width: fit-content; padding: 9px 12px; border-radius: 8px; background: var(--color-sage); color: var(--color-teal); font-weight: 700; }
+.catalog-submit-error { margin: 12px 0 0; color: #9b3e2b; font-size: 13px; line-height: 1.5; }
 .catalog-notice .ui-button { min-height: 34px; padding: 7px 12px; font-size: 12px; }
 .catalog-details { display: flex; flex-direction: column; gap: 20px; }
 .catalog-details__heading { display: flex; align-items: center; gap: 13px; }
