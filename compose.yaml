@@ -1,20 +1,42 @@
 services:
   mongo:
     image: mongo:8
+    command: ["mongod", "--replSet", "intervia-dev", "--bind_ip_all"]
     volumes:
       - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status(); } catch (error) {
+            if (error.code !== 94) throw error;
+            rs.initiate({ _id: 'intervia-dev', members: [{ _id: 0, host: 'mongo:27017' }] });
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1);
       interval: 5s
       timeout: 5s
       retries: 10
 
   mongo-test:
     image: mongo:8
+    command: ["mongod", "--replSet", "intervia-test", "--bind_ip_all"]
     tmpfs:
       - /data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status(); } catch (error) {
+            if (error.code !== 94) throw error;
+            rs.initiate({ _id: 'intervia-test', members: [{ _id: 0, host: 'mongo-test:27017' }] });
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1);
       interval: 5s
       timeout: 5s
       retries: 10
@@ -25,8 +47,8 @@ services:
       - ./intervia-backend/.env
     environment:
       PORT: "3000"
-      MONGODB_URI: mongodb://mongo:27017/intervia
-      MONGODB_TEST_URI: mongodb://mongo-test:27017/intervia_test
+      MONGODB_URI: mongodb://mongo:27017/intervia?replicaSet=intervia-dev
+      MONGODB_TEST_URI: mongodb://mongo-test:27017/intervia_test?replicaSet=intervia-test
       CLIENT_ORIGIN: http://localhost:5174
     ports:
       - "3000:3000"

@@ -81,6 +81,7 @@
 .catalog-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 23px; }
 .catalog-heading h1 { margin: 0 0 11px; font-size: clamp(28px, 3vw, 36px); line-height: 1.2; letter-spacing: -.7px; }
 .catalog-heading p { margin: 0; color: var(--color-muted); font-size: 14px; line-height: 1.55; }
+.catalog-heading__actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .catalog-heading__action { min-width: 165px; white-space: nowrap; }
 .catalog-count { margin: 0 0 15px; color: var(--color-muted); font-size: 12px; font-weight: 700; }
 .catalog-grid { display: grid; grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr); gap: 22px; align-items: start; }
@@ -203,3 +204,5 @@
 @media (prefers-reduced-motion: reduce) {
   .catalog-state[role='status'] svg { animation: none; }
 }
+
+.report-details textarea.ui-field__input { height: auto; min-height: 120px; padding-block: 12px; resize: vertical; font: inherit; }

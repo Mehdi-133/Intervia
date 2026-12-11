@@ -8,8 +8,8 @@ export function insertSite(site) {
   return Site.create(site);
 }
 
-export function findOwnedSite(siteId, ownerId) {
-  return Site.findOne({ _id: siteId, owner: ownerId });
+export function findOwnedSite(siteId, ownerId, session) {
+  return Site.findOne({ _id: siteId, owner: ownerId }).session(session ?? null);
 }
 
 export function updateOwnedSite(siteId, ownerId, changes, requiresUnlockedSite) {
@@ -20,4 +20,12 @@ export function updateOwnedSite(siteId, ownerId, changes, requiresUnlockedSite) 
     returnDocument: "after",
     runValidators: true,
   });
+}
+
+export function lockSiteForFirstReport(siteId, ownerId, date, session) {
+  return Site.findOneAndUpdate(
+    { _id: siteId, owner: ownerId, firstReportAt: null },
+    { $set: { firstReportAt: date } },
+    { returnDocument: "after", session },
+  );
 }
