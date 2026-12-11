@@ -1,9 +1,11 @@
+import { jest } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
 import app from "../src/app.js";
 import { env } from "../src/config/env.js";
+import Intervention from "../src/models/intervention.model.js";
 import Sector from "../src/models/sector.model.js";
 import Site from "../src/models/site.model.js";
 import User from "../src/models/user.model.js";
@@ -49,6 +51,7 @@ afterAll(async () => {
 
   try {
     await Promise.all([
+      Intervention.deleteMany({ client: { $in: [clientA, clientB] } }),
       Site.deleteMany({ owner: { $in: [clientA, clientB, technician] } }),
       Sector.deleteMany({ _id: { $in: [activeSector, inactiveSector, alternateSector] } }),
       User.deleteMany({ _id: { $in: [clientA, clientB, technician] } }),
@@ -202,5 +205,58 @@ describe("PATCH /api/sites/:id", () => {
     await Site.updateOne({ _id: siteA }, { firstReportAt: new Date() });
     await patchSite(clientA, { location: { ...location, coordinates: [-7.61, 33.6] } }).expect(409);
     await patchSite(clientA, { address: "Updated after reporting" }).expect(200);
+  });
+});
+
+describe("POST /api/interventions", () => {
+  const path = "/api/interventions";
+  const location = { type: "Point", coordinates: [-7.59, 33.57] };
+  const report = { title: "Broken pump", description: "Water is leaking." };
+
+  function post(user, site) {
+    return asUser(user, request(app).post(path)).send({ ...report, site: String(site) });
+  }
+
+  function createReportSite() {
+    return Site.create({ name: "Report site", address: "Test address", owner: clientA, sector: activeSector, location });
+  }
+
+  test("checks authorization, ownership, input and active sector", async () => {
+    await request(app).post(path).send(report).expect(401);
+    await post(technician, siteA).expect(403);
+    await post(clientA, "bad-id").expect(400);
+    await post(clientA, siteB).expect(404);
+    await post(clientB, siteB).expect(400);
+    expect((await Site.findById(siteB)).firstReportAt).toBeUndefined();
+    expect(await Intervention.exists({ site: siteB })).toBeNull();
+  });
+
+  test("saves the report and first history event and preserves the lock on later reports", async () => {
+    const site = await createReportSite();
+    const { body } = await post(clientA, site.id).expect(201);
+    const saved = await Intervention.findById(body.intervention._id).lean();
+    expect(saved).toMatchObject({
+      ...report, site: site._id, client: clientA, sector: activeSector, location,
+      status: "reported", history: [{ author: clientA, status: "reported", date: expect.any(Date) }],
+    });
+    expect((await Site.findById(site.id)).firstReportAt).toEqual(saved.history[0].date);
+    await post(clientA, site.id).expect(201);
+    expect((await Site.findById(site.id)).firstReportAt).toEqual(saved.history[0].date);
+    const edit = (changes) => asUser(clientA, request(app).patch(`/api/sites/${site.id}`)).send(changes);
+    await edit({ sector: alternateSector.toString() }).expect(409);
+    await edit({ location: { ...location, coordinates: [-7.61, 33.59] } }).expect(409);
+    await edit({ name: "Still editable" }).expect(200);
+  });
+
+  test("rolls back the site lock if the report insert fails", async () => {
+    const site = await createReportSite();
+    const insert = jest.spyOn(Intervention, "create").mockRejectedValueOnce(new Error("Test insert failure"));
+    try {
+      await post(clientA, site.id).expect(500);
+    } finally {
+      insert.mockRestore();
+    }
+    expect((await Site.findById(site.id)).firstReportAt).toBeUndefined();
+    expect(await Intervention.exists({ site: site._id })).toBeNull();
   });
 });
