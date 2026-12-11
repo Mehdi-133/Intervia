@@ -20,7 +20,7 @@ function fitSites(map, markers) {
   }
 }
 
-function MapFocus({ markers, focusedId }) {
+function MapFocus({ markers, focusedId, itemName }) {
   const map = useMap();
 
   useEffect(() => {
@@ -33,13 +33,13 @@ function MapFocus({ markers, focusedId }) {
   }, [map, markers, focusedId]);
 
   return (
-    <button type="button" className="catalog-map__recenter" aria-label="Fit all sites on the map" onClick={() => fitSites(map, markers)}>
+    <button type="button" className="catalog-map__recenter" aria-label={`Fit all ${itemName}s on the map`} onClick={() => fitSites(map, markers)}>
       <LocateFixed size={17} aria-hidden="true" />
     </button>
   );
 }
 
-export default function SitesMap({ sites, selectedSite, focusedId, sectorLabel, onSelect }) {
+export default function SitesMap({ sites, selectedSite, focusedId, sectorLabel, onSelect, itemName = 'site', title = 'Your sites on the map' }) {
   const markers = useMemo(() => sites.flatMap((site) => {
     const position = getMapPosition(site);
     return position ? [{ site, position }] : [];
@@ -47,14 +47,14 @@ export default function SitesMap({ sites, selectedSite, focusedId, sectorLabel, 
 
   return (
     <aside className="dashboard-card sites-map-card" aria-labelledby="sites-map-title">
-      <h2 id="sites-map-title">Your sites on the map</h2>
-      <MapView label="Saved sites map" overlay={(
+      <h2 id="sites-map-title">{title}</h2>
+      <MapView label={title} overlay={(
         <div className="catalog-map__caption">
           <strong>{selectedSite.name}</strong>
           <span>{sectorLabel || selectedSite.address}</span>
         </div>
       )}>
-        <MapFocus markers={markers} focusedId={focusedId} />
+        <MapFocus markers={markers} focusedId={focusedId} itemName={itemName} />
         {markers.map(({ site, position }, index) => {
           const selected = selectedSite._id === site._id;
           return (
@@ -83,7 +83,7 @@ export default function SitesMap({ sites, selectedSite, focusedId, sectorLabel, 
           </li>
         ))}
       </ul>
-      <p className="sites-map-hint">Select a site to highlight its position.</p>
+      <p className="sites-map-hint">Select a {itemName} to highlight its position.</p>
     </aside>
   );
 }

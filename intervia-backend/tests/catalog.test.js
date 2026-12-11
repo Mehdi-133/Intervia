@@ -279,3 +279,83 @@ describe("POST /api/interventions", () => {
     expect(await Intervention.exists({ site: site._id })).toBeNull();
   });
 });
+
+describe("GET /api/interventions", () => {
+  const path = "/api/interventions";
+  const location = { type: "Point", coordinates: [-7.59, 33.57] };
+
+  function get(user, suffix = "") {
+    return asUser(user, request(app).get(path + suffix));
+  }
+
+  function createReport(client, sector, status, assignee) {
+    return Intervention.create({
+      title: "Pump maintenance",
+      description: "Test report",
+      site: client.equals(clientA) ? siteA : siteB,
+      client,
+      sector,
+      location,
+      status,
+      technician: assignee,
+      history: [{ author: client, status: "reported", date: new Date() }],
+    });
+  }
+
+  test("scopes the unfiltered list to the signed-in client", async () => {
+    const ownReport = await createReport(clientA, activeSector, "reported");
+    const otherReport = await createReport(clientB, activeSector, "reported");
+
+    const { body } = await get(clientA).expect(200);
+    expect(body.interventions.map(({ _id }) => _id)).toContain(ownReport.id);
+    expect(body.interventions.every(({ client }) => client === clientA.toString())).toBe(true);
+
+    const otherList = await get(clientB).expect(200);
+    expect(otherList.body.interventions.map(({ _id }) => _id)).toEqual([otherReport.id]);
+  });
+
+  test("applies status and sector alone and together without leaking another client's reports", async () => {
+    const match = await createReport(clientA, alternateSector, "in_progress");
+    const sectorOnly = await createReport(clientA, alternateSector, "assigned");
+    const statusOnly = await createReport(clientA, activeSector, "in_progress");
+    await createReport(clientB, alternateSector, "in_progress");
+
+    const cases = [
+      ["?status=in_progress", [match.id, statusOnly.id]],
+      [`?sector=${alternateSector}`, [match.id, sectorOnly.id]],
+      [`?status=in_progress&sector=${alternateSector}`, [match.id]],
+      [`?status=completed&sector=${alternateSector}`, []],
+    ];
+
+    for (const [query, expectedIds] of cases) {
+      const { body } = await get(clientA, query).expect(200);
+      expect(body.interventions.map(({ _id }) => _id).sort()).toEqual(expectedIds.sort());
+    }
+  });
+
+  test.each(["?status=unknown", "?sector=bad-id"])("rejects invalid filters (%s)", async (query) => {
+    await get(clientA, query).expect(400);
+  });
+
+  test("requires a signed-in client for the reports list", async () => {
+    await request(app).get(path).expect(401);
+    await get(technician).expect(403);
+  });
+
+  test("returns site and history only to the reporting client or assigned technician", async () => {
+    const report = await createReport(clientA, activeSector, "reported");
+    const detail = `/${report.id}`;
+
+    await get(clientB, detail).expect(404);
+    await get(technician, detail).expect(404);
+    const { body } = await get(clientA, detail).expect(200);
+    expect(body.intervention).toMatchObject({
+      site: { _id: siteA.toString() },
+      status: "reported",
+      history: [{ author: clientA.toString(), status: "reported" }],
+    });
+
+    await Intervention.updateOne({ _id: report.id }, { technician, status: "assigned" });
+    await get(technician, detail).expect(200);
+  });
+});

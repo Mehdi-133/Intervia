@@ -206,3 +206,19 @@
 }
 
 .report-details textarea.ui-field__input { height: auto; min-height: 120px; padding-block: 12px; resize: vertical; font: inherit; }
+
+.reports-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 22px;
+}
+
+.reports-filters .ui-field { flex: 1 1 180px; max-width: 260px; }
+.report-description { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.report-timeline { margin: 0; padding: 0 0 0 20px; }
+.report-timeline li { padding: 0 0 16px 4px; }
+.report-timeline li:last-child { padding-bottom: 0; }
+.report-timeline li::marker { color: var(--color-teal); }
+.report-timeline time { display: block; margin-top: 4px; color: var(--color-muted); font-size: 13px; }
