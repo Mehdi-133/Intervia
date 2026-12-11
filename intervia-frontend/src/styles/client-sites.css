@@ -222,3 +222,5 @@
 .report-timeline li:last-child { padding-bottom: 0; }
 .report-timeline li::marker { color: var(--color-teal); }
 .report-timeline time { display: block; margin-top: 4px; color: var(--color-muted); font-size: 13px; }
+
+.technician-position__actions { display: flex; gap: 10px; flex-wrap: wrap; }

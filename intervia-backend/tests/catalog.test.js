@@ -365,6 +365,10 @@ test("only a technician can save a valid position and its server timestamp", asy
   const location = { type: "Point", coordinates: [-7.59, 33.57] };
   const patch = (user, body) => asUser(user, request(app).patch(path)).send(body);
 
+  await request(app).get(path).expect(401);
+  await asUser(clientA, request(app).get(path)).expect(403);
+  await asUser(technician, request(app).get(path)).expect(200, {});
+
   await request(app).patch(path).send({ location }).expect(401);
   await patch(clientA, { location }).expect(403);
   await patch(technician, { location: { ...location, coordinates: [-7.59, 91] } }).expect(400);
@@ -379,4 +383,5 @@ test("only a technician can save a valid position and its server timestamp", asy
   expect(updatedAt).toBeLessThanOrEqual(Date.now());
   expect(body).toEqual({ location, positionUpdatedAt: saved.positionUpdatedAt.toISOString() });
   expect(saved.location).toEqual(location);
+  await asUser(technician, request(app).get(path)).expect(200, body);
 });

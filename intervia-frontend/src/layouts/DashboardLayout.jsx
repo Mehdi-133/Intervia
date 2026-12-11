@@ -11,19 +11,22 @@ export default function DashboardLayout() {
   const newReport = useMatch('/client/interventions/new');
   const reportsPage = useMatch('/client/interventions');
   const reportDetail = useMatch('/client/interventions/:id');
-  const displayName = user.name?.trim() || 'Client';
+  const isTechnician = user.role === 'technician';
+  const displayName = user.name?.trim() || (isTechnician ? 'Technician' : 'Client');
   const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const now = new Date();
 
   return (
     <div className="dashboard-shell">
-      <Sidebar initials={initials} name={displayName} onLogout={logout} />
+      <Sidebar initials={initials} name={displayName} onLogout={logout} role={user.role} />
       <div className="dashboard-content">
         <header className="dashboard-header">
           <nav aria-label="Breadcrumb" className="dashboard-breadcrumb">
-            <Link to="/client">Client workspace</Link>
+            {isTechnician ? <span>Technician workspace</span> : <Link to="/client">Client workspace</Link>}
             <span aria-hidden="true">/</span>
-            {newSite || editSite ? (
+            {isTechnician ? (
+              <span aria-current="page">My position</span>
+            ) : newSite || editSite ? (
               <>
                 <Link to="/client/sites">Sites</Link>
                 <span aria-hidden="true">/</span>

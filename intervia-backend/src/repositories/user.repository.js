@@ -15,3 +15,8 @@ export function updateTechnicianPosition(id, location) {
     { returnDocument: "after", runValidators: true },
   ).select("location positionUpdatedAt -_id");
 }
+
+export function findTechnicianPosition(id) {
+  return User.findOne({ _id: id, role: "technician" })
+    .select("location positionUpdatedAt -_id");
+}

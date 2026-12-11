@@ -2,23 +2,31 @@ import { ClipboardList, ClipboardPlus, LayoutDashboard, LogOut, MapPin } from 'l
 import { NavLink } from 'react-router';
 import Brand from '../ui/Brand.jsx';
 
-export default function Sidebar({ initials, name, onLogout }) {
+export default function Sidebar({ initials, name, onLogout, role }) {
   return (
     <aside className="dashboard-rail">
       <Brand iconOnly />
-      <nav aria-label="Client navigation" className="dashboard-rail__nav">
-        <NavLink className="dashboard-rail__action" to="/client" end aria-label="Workspace" title="Workspace">
-          <LayoutDashboard size={22} aria-hidden="true" />
-        </NavLink>
-        <NavLink className="dashboard-rail__action" to="/client/sites" aria-label="My sites" title="My sites">
-          <MapPin size={22} aria-hidden="true" />
-        </NavLink>
-        <NavLink className="dashboard-rail__action" to="/client/interventions" end aria-label="My reports" title="My reports">
-          <ClipboardList size={22} aria-hidden="true" />
-        </NavLink>
-        <NavLink className="dashboard-rail__action" to="/client/interventions/new" aria-label="Report a breakdown" title="Report a breakdown">
-          <ClipboardPlus size={22} aria-hidden="true" />
-        </NavLink>
+      <nav aria-label={role === "technician" ? "Technician navigation" : "Client navigation"} className="dashboard-rail__nav">
+        {role === 'technician' ? (
+          <NavLink className="dashboard-rail__action" to="/technician" end aria-label="My position" title="My position">
+            <MapPin size={22} aria-hidden="true" />
+          </NavLink>
+        ) : (
+          <>
+            <NavLink className="dashboard-rail__action" to="/client" end aria-label="Workspace" title="Workspace">
+              <LayoutDashboard size={22} aria-hidden="true" />
+            </NavLink>
+            <NavLink className="dashboard-rail__action" to="/client/sites" aria-label="My sites" title="My sites">
+              <MapPin size={22} aria-hidden="true" />
+            </NavLink>
+            <NavLink className="dashboard-rail__action" to="/client/interventions" end aria-label="My reports" title="My reports">
+              <ClipboardList size={22} aria-hidden="true" />
+            </NavLink>
+            <NavLink className="dashboard-rail__action" to="/client/interventions/new" aria-label="Report a breakdown" title="Report a breakdown">
+              <ClipboardPlus size={22} aria-hidden="true" />
+            </NavLink>
+          </>
+        )}
       </nav>
       <div className="dashboard-rail__account">
         <span className="dashboard-avatar" title={name} aria-hidden="true">{initials}</span>
