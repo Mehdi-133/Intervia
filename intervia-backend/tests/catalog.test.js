@@ -284,7 +284,7 @@ describe("GET /api/interventions", () => {
   const path = "/api/interventions";
   const location = { type: "Point", coordinates: [-7.59, 33.57] };
 
-  function get(user, suffix) {
+  function get(user, suffix = "") {
     return asUser(user, request(app).get(path + suffix));
   }
 
@@ -302,16 +302,44 @@ describe("GET /api/interventions", () => {
     });
   }
 
-  test("combines filters within the authenticated client's reports", async () => {
+  test("scopes the unfiltered list to the signed-in client", async () => {
+    const ownReport = await createReport(clientA, activeSector, "reported");
+    const otherReport = await createReport(clientB, activeSector, "reported");
+
+    const { body } = await get(clientA).expect(200);
+    expect(body.interventions.map(({ _id }) => _id)).toContain(ownReport.id);
+    expect(body.interventions.every(({ client }) => client === clientA.toString())).toBe(true);
+
+    const otherList = await get(clientB).expect(200);
+    expect(otherList.body.interventions.map(({ _id }) => _id)).toEqual([otherReport.id]);
+  });
+
+  test("applies status and sector alone and together without leaking another client's reports", async () => {
     const match = await createReport(clientA, alternateSector, "in_progress");
-    await createReport(clientA, alternateSector, "reported");
-    await createReport(clientA, activeSector, "in_progress");
+    const sectorOnly = await createReport(clientA, alternateSector, "assigned");
+    const statusOnly = await createReport(clientA, activeSector, "in_progress");
     await createReport(clientB, alternateSector, "in_progress");
 
-    const { body } = await get(clientA, `?status=in_progress&sector=${alternateSector}`).expect(200);
-    expect(body.interventions.map(({ _id }) => _id)).toEqual([match.id]);
-    await get(clientA, "?status=unknown").expect(400);
-    await get(technician, "").expect(403);
+    const cases = [
+      ["?status=in_progress", [match.id, statusOnly.id]],
+      [`?sector=${alternateSector}`, [match.id, sectorOnly.id]],
+      [`?status=in_progress&sector=${alternateSector}`, [match.id]],
+      [`?status=completed&sector=${alternateSector}`, []],
+    ];
+
+    for (const [query, expectedIds] of cases) {
+      const { body } = await get(clientA, query).expect(200);
+      expect(body.interventions.map(({ _id }) => _id).sort()).toEqual(expectedIds.sort());
+    }
+  });
+
+  test.each(["?status=unknown", "?sector=bad-id"])("rejects invalid filters (%s)", async (query) => {
+    await get(clientA, query).expect(400);
+  });
+
+  test("requires a signed-in client for the reports list", async () => {
+    await request(app).get(path).expect(401);
+    await get(technician).expect(403);
   });
 
   test("returns site and history only to the reporting client or assigned technician", async () => {
