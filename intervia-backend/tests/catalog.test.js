@@ -279,3 +279,55 @@ describe("POST /api/interventions", () => {
     expect(await Intervention.exists({ site: site._id })).toBeNull();
   });
 });
+
+describe("GET /api/interventions", () => {
+  const path = "/api/interventions";
+  const location = { type: "Point", coordinates: [-7.59, 33.57] };
+
+  function get(user, suffix) {
+    return asUser(user, request(app).get(path + suffix));
+  }
+
+  function createReport(client, sector, status, assignee) {
+    return Intervention.create({
+      title: "Pump maintenance",
+      description: "Test report",
+      site: client.equals(clientA) ? siteA : siteB,
+      client,
+      sector,
+      location,
+      status,
+      technician: assignee,
+      history: [{ author: client, status: "reported", date: new Date() }],
+    });
+  }
+
+  test("combines filters within the authenticated client's reports", async () => {
+    const match = await createReport(clientA, alternateSector, "in_progress");
+    await createReport(clientA, alternateSector, "reported");
+    await createReport(clientA, activeSector, "in_progress");
+    await createReport(clientB, alternateSector, "in_progress");
+
+    const { body } = await get(clientA, `?status=in_progress&sector=${alternateSector}`).expect(200);
+    expect(body.interventions.map(({ _id }) => _id)).toEqual([match.id]);
+    await get(clientA, "?status=unknown").expect(400);
+    await get(technician, "").expect(403);
+  });
+
+  test("returns site and history only to the reporting client or assigned technician", async () => {
+    const report = await createReport(clientA, activeSector, "reported");
+    const detail = `/${report.id}`;
+
+    await get(clientB, detail).expect(404);
+    await get(technician, detail).expect(404);
+    const { body } = await get(clientA, detail).expect(200);
+    expect(body.intervention).toMatchObject({
+      site: { _id: siteA.toString() },
+      status: "reported",
+      history: [{ author: clientA.toString(), status: "reported" }],
+    });
+
+    await Intervention.updateOne({ _id: report.id }, { technician, status: "assigned" });
+    await get(technician, detail).expect(200);
+  });
+});

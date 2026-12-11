@@ -25,6 +25,10 @@ const interventionSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    technician: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
     sector: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Sector",

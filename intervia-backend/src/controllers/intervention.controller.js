@@ -1,6 +1,10 @@
-import { createIntervention } from "../services/intervention.service.js";
+import { findClientInterventions } from "../repositories/intervention.repository.js";
+import { createIntervention, getInterventionDetails } from "../services/intervention.service.js";
 import { AppError } from "../utils/AppError.js";
-import createInterventionSchema from "../validations/intervention.validation.js";
+import createInterventionSchema, {
+  interventionFiltersSchema,
+  interventionIdSchema,
+} from "../validations/intervention.validation.js";
 
 export async function createInterventionController(req, res, next) {
   try {
@@ -11,6 +15,34 @@ export async function createInterventionController(req, res, next) {
 
     const intervention = await createIntervention(req.user.id, result.data);
     return res.status(201).json({ intervention });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function listInterventions(req, res, next) {
+  try {
+    const result = interventionFiltersSchema.safeParse(req.query);
+    if (!result.success) {
+      return next(new AppError("Invalid intervention filters", 400));
+    }
+
+    const interventions = await findClientInterventions(req.user.id, result.data);
+    return res.json({ interventions });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getInterventionController(req, res, next) {
+  try {
+    const result = interventionIdSchema.safeParse(req.params.id);
+    if (!result.success) {
+      return next(new AppError("Invalid intervention ID", 400));
+    }
+
+    const intervention = await getInterventionDetails(result.data, req.user);
+    return res.json({ intervention });
   } catch (error) {
     return next(error);
   }

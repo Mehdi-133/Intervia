@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { insertIntervention } from "../repositories/intervention.repository.js";
+import { findInterventionForParticipant, insertIntervention } from "../repositories/intervention.repository.js";
 import { activeSectorExists } from "../repositories/sector.repository.js";
 import { findOwnedSite, lockSiteForFirstReport } from "../repositories/site.repository.js";
 import { AppError } from "../utils/AppError.js";
@@ -28,4 +28,11 @@ export function createIntervention(clientId, { title, description, site: siteId 
       history: [{ status: "reported", author: clientId, date }],
     }, session);
   });
+}
+
+export async function getInterventionDetails(id, user) {
+  const intervention = await findInterventionForParticipant(id, user);
+  if (!intervention) throw new AppError("Intervention not found", 404);
+
+  return intervention;
 }
