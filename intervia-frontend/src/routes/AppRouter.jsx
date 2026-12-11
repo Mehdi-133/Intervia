@@ -12,6 +12,8 @@ const SitesPage = lazy(() => import('../pages/client/SitesPage.jsx'));
 const CreateSitePage = lazy(() => import('../pages/client/CreateSitePage.jsx'));
 
 const CreateInterventionPage = lazy(() => import('../pages/client/CreateInterventionPage.jsx'));
+const InterventionsPage = lazy(() => import('../pages/client/InterventionsPage.jsx'));
+const InterventionDetailsPage = lazy(() => import('../pages/client/InterventionDetailsPage.jsx'));
 const EditSitePage = lazy(() => import('../pages/client/EditSitePage.jsx'));
 
 export default function AppRouter() {
@@ -25,6 +27,8 @@ export default function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route path="/client/sites" element={<SitesPage />} />
           <Route path="/client/sites/new" element={<CreateSitePage />} />
+          <Route path="/client/interventions" element={<InterventionsPage />} />
+          <Route path="/client/interventions/:id" element={<InterventionDetailsPage />} />
           <Route path="/client/interventions/new" element={<CreateInterventionPage />} />
           <Route path="/client/sites/:siteId/edit" element={<EditSitePage />} />
         </Route>

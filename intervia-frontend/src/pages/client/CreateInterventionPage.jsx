@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
+import { interventionsQueryKey } from '../../hooks/useInterventionsQuery.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useActiveSectorsQuery } from '../../hooks/useActiveSectorsQuery.js';
 import { sitesQueryKey, useSitesQuery } from '../../hooks/useSitesQuery.js';
@@ -23,6 +24,7 @@ export default function CreateInterventionPage() {
   const report = useMutation({
     mutationFn: (payload) => createIntervention(token, payload),
     onSuccess: (_, { site }) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: interventionsQueryKey(user.id) }),
       queryClient.invalidateQueries({ queryKey: sitesQueryKey(user.id), exact: true }),
       queryClient.invalidateQueries({ queryKey: ['site', user.id, site], exact: true }),
     ]),
@@ -60,7 +62,7 @@ export default function CreateInterventionPage() {
     if (report.isSuccess) {
       return (
         <EmptyState title="Breakdown reported" description={report.data.title} role="status">
-          <Link className="ui-button ui-button--primary" to="/client/sites">Back to My Sites</Link>
+          <Link className="ui-button ui-button--primary" to={`/client/interventions/${report.data._id}`}>View report</Link>
         </EmptyState>
       );
     }

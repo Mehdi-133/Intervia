@@ -9,6 +9,8 @@ export default function DashboardLayout() {
   const newSite = useMatch('/client/sites/new');
   const editSite = useMatch('/client/sites/:siteId/edit');
   const newReport = useMatch('/client/interventions/new');
+  const reportsPage = useMatch('/client/interventions');
+  const reportDetail = useMatch('/client/interventions/:id');
   const displayName = user.name?.trim() || 'Client';
   const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const now = new Date();
@@ -27,7 +29,13 @@ export default function DashboardLayout() {
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">{editSite ? 'Edit site' : 'New site'}</span>
               </>
-            ) : <span aria-current="page">{newReport ? 'Report a breakdown' : 'Sites'}</span>}
+            ) : newReport || reportDetail ? (
+              <>
+                <Link to="/client/interventions">My reports</Link>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{newReport ? 'Report a breakdown' : 'Report details'}</span>
+              </>
+            ) : <span aria-current="page">{reportsPage ? 'My reports' : 'Sites'}</span>}
           </nav>
           <div className="dashboard-header__account">
             <time dateTime={now.toISOString()}>{now.toLocaleDateString('en-US', { dateStyle: 'medium' })}</time>
