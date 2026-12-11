@@ -7,3 +7,16 @@ export async function findByEmail(email) {
 export async function findById(id) {
   return await User.findById(id);
 }
+
+export function updateTechnicianPosition(id, location) {
+  return User.findOneAndUpdate(
+    { _id: id, role: "technician" },
+    { $set: { location, positionUpdatedAt: new Date() } },
+    { returnDocument: "after", runValidators: true },
+  ).select("location positionUpdatedAt -_id");
+}
+
+export function findTechnicianPosition(id) {
+  return User.findOne({ _id: id, role: "technician" })
+    .select("location positionUpdatedAt -_id");
+}

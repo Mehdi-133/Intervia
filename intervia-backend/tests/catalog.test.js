@@ -359,3 +359,29 @@ describe("GET /api/interventions", () => {
     await get(technician, detail).expect(200);
   });
 });
+
+test("only a technician can save a valid position and its server timestamp", async () => {
+  const path = "/api/techniciens/me/position";
+  const location = { type: "Point", coordinates: [-7.59, 33.57] };
+  const patch = (user, body) => asUser(user, request(app).patch(path)).send(body);
+
+  await request(app).get(path).expect(401);
+  await asUser(clientA, request(app).get(path)).expect(403);
+  await asUser(technician, request(app).get(path)).expect(200, {});
+
+  await request(app).patch(path).send({ location }).expect(401);
+  await patch(clientA, { location }).expect(403);
+  await patch(technician, { location: { ...location, coordinates: [-7.59, 91] } }).expect(400);
+  await patch(technician, { location, positionUpdatedAt: "2000-01-01" }).expect(400);
+
+  const earliest = Date.now();
+  const { body } = await patch(technician, { location }).expect(200);
+  const saved = await User.findById(technician).lean();
+  const updatedAt = Date.parse(body.positionUpdatedAt);
+
+  expect(updatedAt).toBeGreaterThanOrEqual(earliest);
+  expect(updatedAt).toBeLessThanOrEqual(Date.now());
+  expect(body).toEqual({ location, positionUpdatedAt: saved.positionUpdatedAt.toISOString() });
+  expect(saved.location).toEqual(location);
+  await asUser(technician, request(app).get(path)).expect(200, body);
+});
