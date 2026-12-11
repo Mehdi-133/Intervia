@@ -231,6 +231,16 @@ describe("POST /api/interventions", () => {
     expect(await Intervention.exists({ site: siteB })).toBeNull();
   });
 
+  test.each(["title", "description", "site"])("rejects a missing %s without saving or locking", async (field) => {
+    const site = await createReportSite();
+    const payload = { ...report, site: site.id };
+    delete payload[field];
+
+    await asUser(clientA, request(app).post(path)).send(payload).expect(400);
+    expect(await Intervention.exists({ site: site._id })).toBeNull();
+    expect((await Site.findById(site.id)).firstReportAt).toBeUndefined();
+  });
+
   test("saves the report and first history event and preserves the lock on later reports", async () => {
     const site = await createReportSite();
     const { body } = await post(clientA, site.id).expect(201);
@@ -238,6 +248,15 @@ describe("POST /api/interventions", () => {
     expect(saved).toMatchObject({
       ...report, site: site._id, client: clientA, sector: activeSector, location,
       status: "reported", history: [{ author: clientA, status: "reported", date: expect.any(Date) }],
+    });
+    expect(body.intervention).toMatchObject({
+      ...report,
+      site: site.id,
+      client: clientA.toString(),
+      sector: activeSector.toString(),
+      location,
+      status: "reported",
+      history: [{ author: clientA.toString(), status: "reported", date: saved.history[0].date.toISOString() }],
     });
     expect((await Site.findById(site.id)).firstReportAt).toEqual(saved.history[0].date);
     await post(clientA, site.id).expect(201);
