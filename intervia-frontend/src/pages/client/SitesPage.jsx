@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, List, LoaderCircle, Plus } from 'lucide-react';
+import { Check, ClipboardPlus, List, LoaderCircle, Plus } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import SessionExpiredState from '../../components/auth/SessionExpiredState.jsx';
 import SiteCard from '../../components/sites/SiteCard.jsx';
@@ -96,7 +96,14 @@ export default function SitesPage() {
           <h1>Your places of work.</h1>
           <p>Manage your sites and find them on the map.</p>
         </div>
-        {!sessionExpired && <AddSiteLink className="catalog-heading__action" />}
+        {!sessionExpired && (
+          <div className="catalog-heading__actions">
+            <Link className="ui-button ui-button--secondary catalog-heading__action" to="/client/interventions/new">
+              <ClipboardPlus size={16} aria-hidden="true" /> Report a breakdown
+            </Link>
+            <AddSiteLink className="catalog-heading__action" />
+          </div>
+        )}
       </div>
       {!sessionExpired && createdSiteName && (
         <p className="catalog-notice catalog-notice--success" role="status">

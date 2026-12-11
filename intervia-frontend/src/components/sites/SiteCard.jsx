@@ -23,9 +23,13 @@ export default function SiteCard({ site, selected, sectorLabel, onSelect }) {
       </div>
       <div className="site-card__actions">
         <Link className="ui-button ui-button--secondary" to={`/client/sites/${site._id}/edit`}>Edit details</Link>
-        <Button disabled title={sectorLabel ? 'Breakdown reporting is coming soon' : 'An active sector is required'}>
-          Report breakdown
-        </Button>
+        {sectorLabel ? (
+          <Link className="ui-button ui-button--primary" to={`/client/interventions/new?site=${encodeURIComponent(site._id)}`}>
+            Report breakdown
+          </Link>
+        ) : (
+          <Button disabled title="An active sector is required">Report breakdown</Button>
+        )}
       </div>
     </article>
   );
