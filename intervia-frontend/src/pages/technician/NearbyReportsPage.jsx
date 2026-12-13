@@ -12,6 +12,7 @@ import Input from '../../components/ui/Input.jsx';
 import { useActiveSectorsQuery } from '../../hooks/useActiveSectorsQuery.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import {
+  claimNearbyReport,
   getNearbyReports,
   getTechnicianAvailability,
   getTechnicianPosition,
@@ -53,7 +54,18 @@ export default function NearbyReportsPage() {
     },
   });
 
-  const canSearch = availability.data === true && Boolean(center) && !availabilityChange.isPending;
+  const claim = useMutation({
+    mutationFn: ({ id, radiusKm }) => claimNearbyReport(token, id, radiusKm),
+    onSuccess: () => {
+      setSearchedRadius(null);
+      return queryClient.invalidateQueries({ queryKey: ['nearby-reports', user.id], refetchType: 'none' });
+    },
+    onError: (error) => {
+      if (error.response?.status === 409) return results.refetch();
+    },
+  });
+
+  const canSearch = !claim.isSuccess && availability.data === true && Boolean(center) && !availabilityChange.isPending;
   const results = useQuery({
     queryKey: ['nearby-reports', user.id, lat, lng, searchedRadius],
     queryFn: ({ signal }) => getNearbyReports(token, searchedRadius, signal),
@@ -63,14 +75,14 @@ export default function NearbyReportsPage() {
 
   function search(event) {
     event.preventDefault();
-    if (!canSearch || !validRadius) return;
+    if (claim.isPending || !canSearch || !validRadius) return;
     if (searchedRadius === radiusKm) results.refetch();
     else setSearchedRadius(radiusKm);
   }
 
   const visibleReports = canSearch && searchedRadius !== null ? results.data ?? [] : [];
 
-  if ([availability.error, saved.error, availabilityChange.error, results.error]
+  if ([availability.error, saved.error, availabilityChange.error, results.error, claim.error]
     .some((error) => error?.response?.status === 401)) {
     return <SessionExpiredState onSignIn={logout} />;
   }
@@ -84,7 +96,7 @@ export default function NearbyReportsPage() {
             <h2 id="nearby-search-title">Search nearby</h2>
             <label className="nearby-availability">
               <input type="checkbox" role="switch" checked={availability.data === true}
-                disabled={!availability.isSuccess || availabilityChange.isPending}
+                disabled={!availability.isSuccess || availabilityChange.isPending || claim.isPending}
                 onChange={(event) => availabilityChange.mutate(event.target.checked)} />
               Available for missions
             </label>
@@ -103,13 +115,25 @@ export default function NearbyReportsPage() {
             {saved.isSuccess && !center && <p className="catalog-footer-note"><Link to="/technician">Save your position</Link> to search nearby.</p>}
             <form className="nearby-search-form" onSubmit={search}>
               <Input id="nearby-radius" label="Search radius (km)" type="number" min="0.1" max="50" step="any"
-                value={radius} required onChange={(event) => {
+                value={radius} disabled={claim.isPending} required onChange={(event) => {
                   setRadius(event.target.value);
                   setSearchedRadius(null);
                 }} />
-              <Button type="submit" disabled={!canSearch || !validRadius} loading={searchedRadius !== null && results.isFetching}>Search</Button>
+              <Button type="submit" disabled={!canSearch || !validRadius || claim.isPending} loading={searchedRadius !== null && results.isFetching}>Search</Button>
             </form>
           </section>
+          {claim.isSuccess && (
+            <section className="dashboard-card catalog-details" aria-labelledby="claimed-report-title">
+              <h2 id="claimed-report-title">Mission assigned</h2>
+              <p role="status">{claim.data.title}</p>
+              <Link className="ui-button ui-button--secondary" to={`/technician/missions/${claim.data._id}`}>View mission</Link>
+            </section>
+          )}
+          {claim.isError && (
+            <p className="catalog-submit-error" role="alert">
+              {claim.error.response?.data?.message || 'Could not claim this report. Try again.'}
+            </p>
+          )}
           {canSearch && searchedRadius !== null && (
             <section className="dashboard-card catalog-details" aria-labelledby="nearby-results-title">
               <h2 id="nearby-results-title">Results</h2>
@@ -128,7 +152,14 @@ export default function NearbyReportsPage() {
                         <strong>{index + 1}. {report.title}</strong>
                         <p>{[report.siteName, sectorLabels.get(report.sector)].filter(Boolean).join(' · ')}</p>
                       </div>
-                      <span className="site-badge">{distance.format(report.distanceKm)}</span>
+                      <div className="nearby-result-actions">
+                        <span className="site-badge">{distance.format(report.distanceKm)}</span>
+                        <Button variant="secondary" disabled={claim.isPending}
+                          loading={claim.isPending && claim.variables.id === report._id}
+                          onClick={() => claim.mutate({ id: report._id, radiusKm: searchedRadius })}>
+                          Take report
+                        </Button>
+                      </div>
                     </li>
                   ))}
                 </ol>

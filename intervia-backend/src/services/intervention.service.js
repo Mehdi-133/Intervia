@@ -1,9 +1,11 @@
 import mongoose from "mongoose";
 import {
+  assignOpenIntervention,
   findInterventionForParticipant,
   findNearbyInterventions,
   hasActiveMission,
   insertIntervention,
+  isOpenInterventionWithinRadius,
 } from "../repositories/intervention.repository.js";
 import { activeSectorExists } from "../repositories/sector.repository.js";
 import { findOwnedSite, lockSiteForFirstReport } from "../repositories/site.repository.js";
@@ -50,4 +52,26 @@ export async function searchNearbyInterventions(technicianId, radiusKm) {
   if (await hasActiveMission(technicianId)) throw new AppError("Finish your active mission before searching", 409);
 
   return findNearbyInterventions(technician.location, radiusKm);
+}
+
+export async function claimIntervention(id, technicianId, radiusKm) {
+  const technician = await findTechnicianSearchState(technicianId);
+  if (!technician?.availability) throw new AppError("Set your availability before claiming a report", 409);
+  if (!technician.location) throw new AppError("Save your position before claiming a report", 409);
+  if (await hasActiveMission(technicianId)) throw new AppError("Finish your active mission before claiming a report", 409);
+
+  if (!(await isOpenInterventionWithinRadius(id, technician.location, radiusKm))) {
+    throw new AppError("This report is no longer available within your search radius", 409);
+  }
+
+  try {
+    const intervention = await assignOpenIntervention(id, technicianId, new Date());
+    if (!intervention) throw new AppError("This report is no longer available", 409);
+    return intervention;
+  } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.technician === 1) {
+      throw new AppError("Finish your active mission before claiming a report", 409);
+    }
+    throw error;
+  }
 }

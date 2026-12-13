@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import locationSchema from "./schemas/location.model.js";
 import historyEventSchema, { interventionStatuses } from "./schemas/intervention-history.model.js";
 
+export const activeMissionStatuses = ["assigned", "in_progress"];
+
 const interventionSchema = new mongoose.Schema(
   {
     title: {
@@ -57,6 +59,15 @@ const interventionSchema = new mongoose.Schema(
 );
 
 interventionSchema.index({ location: "2dsphere" });
+
+interventionSchema.index({ technician: 1 }, {
+  name: "one_active_mission_per_technician",
+  unique: true,
+  partialFilterExpression: {
+    technician: { $type: "objectId" },
+    status: { $in: activeMissionStatuses },
+  },
+});
 
 const Intervention = mongoose.model("Intervention", interventionSchema);
 

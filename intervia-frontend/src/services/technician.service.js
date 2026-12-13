@@ -44,3 +44,10 @@ export async function getNearbyReports(token, radiusKm, signal) {
   });
   return data.interventions;
 }
+
+export async function claimNearbyReport(token, id, radiusKm) {
+  const { data } = await api.patch(`/interventions/${encodeURIComponent(id)}/prise-en-charge`, { radiusKm }, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.intervention;
+}

@@ -1,5 +1,6 @@
 import Site from "../models/site.model.js";
-import Intervention from "../models/intervention.model.js";
+import { Types } from "mongoose";
+import Intervention, { activeMissionStatuses } from "../models/intervention.model.js";
 
 export async function hasSiteReports(siteId) {
   return Boolean(await Intervention.exists({ site: siteId }));
@@ -29,23 +30,13 @@ export function findInterventionForParticipant(id, { id: userId, role }) {
 export function hasActiveMission(technicianId) {
   return Intervention.exists({
     technician: technicianId,
-    status: { $in: ["assigned", "in_progress"] },
+    status: { $in: activeMissionStatuses },
   });
 }
 
 export function findNearbyInterventions(location, radiusKm) {
   return Intervention.aggregate([
-    {
-      $geoNear: {
-        key: "location",
-        near: location,
-        distanceField: "distanceKm",
-        maxDistance: radiusKm * 1000,
-        distanceMultiplier: 0.001,
-        spherical: true,
-        query: { status: "reported", technician: null },
-      },
-    },
+    nearbyStage(location, radiusKm),
     { $limit: 5 },
     {
       $lookup: {
@@ -66,4 +57,39 @@ export function findNearbyInterventions(location, radiusKm) {
       },
     },
   ]);
+}
+
+function nearbyStage(location, radiusKm, query = {}) {
+  return {
+    $geoNear: {
+      key: "location",
+      near: location,
+      distanceField: "distanceKm",
+      maxDistance: radiusKm * 1000,
+      distanceMultiplier: 0.001,
+      spherical: true,
+      query: { ...query, status: "reported", technician: null },
+    },
+  };
+}
+
+export async function isOpenInterventionWithinRadius(id, location, radiusKm) {
+  const [match] = await Intervention.aggregate([
+    nearbyStage(location, radiusKm, { _id: new Types.ObjectId(id) }),
+    { $limit: 1 },
+    { $project: { _id: 1 } },
+  ]);
+  return Boolean(match);
+}
+
+export function assignOpenIntervention(id, technician, date) {
+  const status = "assigned";
+  return Intervention.findOneAndUpdate(
+    { _id: id, status: "reported", technician: null },
+    {
+      $set: { technician, status },
+      $push: { history: { status, author: technician, date } },
+    },
+    { returnDocument: "after", runValidators: true },
+  ).populate("site", "name address").lean();
 }
