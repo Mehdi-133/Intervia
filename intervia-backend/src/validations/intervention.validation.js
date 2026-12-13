@@ -26,3 +26,5 @@ export const nearbyInterventionsSchema = z.object({
 export const claimInterventionSchema = z.object({ radiusKm: z.number().min(0.1).max(50) }).strict();
 
 export const missionStatusSchema = z.object({ status: z.enum(["en_cours", "terminee"]) }).strict();
+
+export const interventionNoteSchema = z.object({ text: z.string().trim().min(1).max(1000) }).strict();

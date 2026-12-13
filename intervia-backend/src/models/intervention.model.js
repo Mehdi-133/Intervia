@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import interventionNoteSchema from "./schemas/intervention-note.model.js";
 import locationSchema from "./schemas/location.model.js";
 import historyEventSchema, { interventionStatuses } from "./schemas/intervention-history.model.js";
 
@@ -47,6 +48,7 @@ const interventionSchema = new mongoose.Schema(
       required: true,
     },
     completedAt: Date,
+    notes: { type: [interventionNoteSchema], default: [] },
     history: {
       type: [historyEventSchema],
       required: true,
