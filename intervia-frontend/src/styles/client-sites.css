@@ -240,3 +240,19 @@
 .observation-form .ui-field { width: 100%; }
 .observation-form textarea.observation-input { height: auto; min-height: 96px; padding-block: 12px; resize: vertical; font: inherit; }
 .observation-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.report-timeline--status { list-style: none; padding-inline-start: 6px; }
+.report-timeline--status li { position: relative; padding-inline-start: 18px; border-inline-start: 2px solid var(--color-sage); }
+.report-timeline--status li:last-child { border-color: transparent; }
+.report-timeline--status li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -6px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-teal);
+}
+.report-timeline__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--color-muted); font-size: 13px; }
+.report-timeline__meta time { margin: 0; }
