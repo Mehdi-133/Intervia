@@ -1,4 +1,4 @@
-import { ClipboardList, ClipboardPlus, LayoutDashboard, LogOut, MapPin } from 'lucide-react';
+import { ClipboardList, ClipboardPlus, LayoutDashboard, LogOut, MapPin, Radar } from 'lucide-react';
 import { NavLink } from 'react-router';
 import Brand from '../ui/Brand.jsx';
 
@@ -8,9 +8,14 @@ export default function Sidebar({ initials, name, onLogout, role }) {
       <Brand iconOnly />
       <nav aria-label={role === "technician" ? "Technician navigation" : "Client navigation"} className="dashboard-rail__nav">
         {role === 'technician' ? (
-          <NavLink className="dashboard-rail__action" to="/technician" end aria-label="My position" title="My position">
-            <MapPin size={22} aria-hidden="true" />
-          </NavLink>
+          <>
+            <NavLink className="dashboard-rail__action" to="/technician" end aria-label="My position" title="My position">
+              <MapPin size={22} aria-hidden="true" />
+            </NavLink>
+            <NavLink className="dashboard-rail__action" to="/technician/nearby" aria-label="Nearby reports" title="Nearby reports">
+              <Radar size={22} aria-hidden="true" />
+            </NavLink>
+          </>
         ) : (
           <>
             <NavLink className="dashboard-rail__action" to="/client" end aria-label="Workspace" title="Workspace">

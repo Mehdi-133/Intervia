@@ -224,3 +224,12 @@
 .report-timeline time { display: block; margin-top: 4px; color: var(--color-muted); font-size: 13px; }
 
 .technician-position__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.nearby-availability { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.nearby-availability input { accent-color: var(--color-teal); }
+.nearby-search-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.nearby-search-form .ui-field { flex: 1 1 150px; }
+.nearby-results { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.nearby-results li { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.nearby-results p { margin: 4px 0 0; color: var(--color-muted); }
+.nearby-results .site-badge { flex-shrink: 0; }
