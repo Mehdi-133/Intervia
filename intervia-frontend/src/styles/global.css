@@ -127,3 +127,27 @@ h3 { font-size: 18px; letter-spacing: -.4px; line-height: 1.4; margin-bottom: 12
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+.landing .site-header { min-height: 90px; }
+.landing .hero { gap: clamp(24px, 4vw, 60px); min-height: 520px; padding-block: 52px; }
+.landing .hero h1 { max-width: 510px; }
+.landing .hero__description { max-width: 480px; font-size: 16px; }
+.landing-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.landing-secondary { border: 1px solid var(--color-border); background: var(--color-white); color: var(--color-teal); }
+.landing-secondary:hover { background: var(--color-sage); }
+.landing .landing-hero-image { aspect-ratio: 6 / 5; object-fit: cover; }
+.landing-section { border-top: 1px solid var(--color-border); }
+.landing .section-heading > p, .landing .feature-card > p, .landing .step p { font-size: 14px; line-height: 1.65; }
+.landing .landing-workflow { gap: clamp(26px, 5vw, 70px); align-items: center; }
+.landing-workflow img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.landing-workflow .step-list { margin-top: 24px; }
+.landing-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-bottom: 52px; padding: 26px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-sage); }
+.landing-cta > div { flex: 1 1 240px; }
+.landing-cta h2 { font-size: 23px; }
+.landing-cta p { margin: 6px 0 0; color: var(--color-muted); font-size: 14px; }
+.landing-cta > svg { color: var(--color-teal); }
+@media (max-width: 720px) {
+  .landing .site-header { min-height: 75px; }
+  .landing .hero { min-height: auto; padding-block: 32px; }
+  .landing .landing-hero-image { aspect-ratio: 3 / 2; }
+}

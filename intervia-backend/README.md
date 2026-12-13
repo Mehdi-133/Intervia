@@ -1,5 +1,7 @@
 # Intervia
 
+Voir la [documentation du projet](../README.md) et le [contrat API](docs/api-contract.md).
+
 ## Local demo dataset
 
 From the repository root, start the local Compose services and run the seeder with a password you choose for the demo accounts.
@@ -37,3 +39,7 @@ docker compose exec -T -e NODE_ENV=test backend npm test -- --runInBand
 ```
 
 In Postman, import [the US02 collection](tests/postman/intervia-us02.postman_collection.json), set its `demoPassword` variable to the seed password, and run the requests in order. The collection defaults to `http://localhost:3000` and stores temporary login tokens as collection variables during the run.
+
+## Recette et soutenance
+
+Voir les [résultats de recette et le déroulé de soutenance](docs/recette-et-soutenance.md).
