@@ -1,223 +1,107 @@
-import {
-  ArrowDown,
-  ArrowRight,
-  Check,
-  ClipboardList,
-  MapPin,
-  Navigation,
-  Radio,
-  Wrench,
-} from "lucide-react";
-import illustration from "../assets/intervia-editorial.png";
-import Brand from "../components/ui/Brand.jsx";
-import { Link } from "react-router";
+import { ArrowRight, ChartNoAxesColumn, ClipboardList, MapPin, Navigation } from 'lucide-react';
+import { Link } from 'react-router';
+import fieldTeam from '../assets/intervia-field-team.webp';
+import fieldService from '../assets/intervia-field-service.webp';
+import Brand from '../components/ui/Brand.jsx';
+import { getRoleHome } from '../config/auth.js';
+import { useAuth } from '../hooks/useAuth.js';
 
 const features = [
-  {
-    number: "01",
-    icon: MapPin,
-    title: "Every site, in its place.",
-    description:
-      "Keep your sites on the map. Report a breakdown with the location and details a technician needs.",
-    color: "sage",
-  },
-  {
-    number: "02",
-    icon: Navigation,
-    title: "The next job, nearby.",
-    description:
-      "Available technicians find open requests around their saved position, ordered by distance.",
-    color: "apricot",
-  },
-  {
-    number: "03",
-    icon: ClipboardList,
-    title: "A clear path to resolved.",
-    description:
-      "Follow each intervention from assignment to completion, with shared observations and a dated history.",
-    color: "lavender",
-  },
+  { icon: MapPin, color: 'sage', title: 'Manage every site', description: 'Keep addresses, sectors, and map locations together so the technician knows where to go.' },
+  { icon: Navigation, color: 'apricot', title: 'Find work nearby', description: 'Available technicians can see open requests within their chosen radius and take charge from the map.' },
+  { icon: ChartNoAxesColumn, color: 'lavender', title: 'Track time to resolution', description: 'Follow each report’s status, review the shared history, and compare completion times by sector.' },
 ];
 
 const steps = [
-  ["Report it.", "The client selects a site and describes the breakdown."],
-  [
-    "Find it.",
-    "An available technician discovers the request nearby and takes charge.",
-  ],
-  [
-    "Resolve it.",
-    "The assigned technician starts the work, shares updates, and completes the mission.",
-  ],
+  ['Report a breakdown', 'Choose a site and describe what stopped working. Intervia records the site’s location with the report.'],
+  ['Assign the work', 'An available technician finds the request nearby and takes charge.'],
+  ['Keep both sides informed', 'The technician starts and completes the mission. Both participants can follow status updates and share observations before closure.'],
 ];
 
 export default function HomePage() {
+  const { user } = useAuth();
+  const workspace = user ? getRoleHome(user.role) : '/login';
+  const workspaceLabel = user ? 'Open my workspace' : 'Sign in to Intervia';
+
   return (
-    <div className="site-shell" id="top">
+    <div className="site-shell landing">
       <header className="site-header page-width">
         <Brand />
         <nav aria-label="Main navigation" className="main-nav">
-          <a href="#platform">The platform</a>
+          <a href="#services">Services</a>
           <a href="#workflow">How it works</a>
         </nav>
-        <Link className="preview-label" to="/login">Sign in <ArrowRight size={13} aria-hidden="true" /></Link>
+        <Link className="button landing-secondary" to={workspace}>{user ? 'My workspace' : 'Sign in'} <ArrowRight size={15} aria-hidden="true" /></Link>
       </header>
 
       <main>
         <section className="hero page-width" aria-labelledby="hero-title">
           <div className="hero__copy">
-            <p className="eyebrow">
-              <span className="eyebrow__line" /> MAINTENANCE, CLOSER TOGETHER
-            </p>
-            <h1 id="hero-title">
-              Good work.
-              <br />
-              In the <span>right place.</span>
-            </h1>
+            <p className="eyebrow">FIELD MAINTENANCE MANAGEMENT</p>
+            <h1 id="hero-title">Manage maintenance <span>in the field.</span></h1>
             <p className="hero__description">
-              A breakdown needs more than a pin on a map. Intervia connects
-              client sites, nearby technicians, and every step toward getting
-              things working again.
+              Report breakdowns across your sites, connect with available technicians nearby, and follow every intervention through to completion.
             </p>
-            <a className="button button--primary" href="#platform">
-              Meet your platform <ArrowRight size={17} aria-hidden="true" />
-            </a>
-            <div className="hero__footnote">
-              <span className="hero__footnote-icon">
-                <Wrench size={15} aria-hidden="true" />
-              </span>
-              One place for clients. One workspace for technicians.
+            <div className="landing-actions">
+              <Link className="button button--primary" to={workspace}>{workspaceLabel} <ArrowRight size={17} aria-hidden="true" /></Link>
+              <a className="button landing-secondary" href="#services">Explore services</a>
             </div>
           </div>
-          <div className="hero__visual">
-            <div className="illustration-wrap">
-              <img
-                className="hero__illustration"
-                src={illustration}
-                alt="Two field technicians connected by a route around an orange location pin."
-                width="1536"
-                height="1024"
-                fetchPriority="high"
-              />
-            </div>
-            <div className="visual-caption">
-              <span>
-                <span className="status-dot" /> Local requests. Shared progress.
-              </span>
-              <span className="visual-caption__number">33.57° N · 7.59° W</span>
-            </div>
+          <div className="illustration-wrap">
+            <img className="hero__illustration landing-hero-image" src={fieldTeam}
+              alt="A field technician and facilities coordinator reviewing equipment in a workshop."
+              width="1536" height="1024" fetchPriority="high" />
           </div>
         </section>
 
-        <div className="section-divider page-width">
-          <span>LESS BACK-AND-FORTH. MORE MOVING FORWARD.</span>
-          <a href="#platform" aria-label="Discover the platform">
-            <ArrowDown size={17} aria-hidden="true" />
-          </a>
-        </div>
-
-        <section
-          className="platform-section page-width"
-          id="platform"
-          aria-labelledby="platform-title"
-        >
+        <section className="platform-section page-width landing-section" id="services" aria-labelledby="services-title">
           <div className="section-heading">
-            <div>
-              <p className="eyebrow">BUILT AROUND THE WORK</p>
-              <h2 id="platform-title">
-                From a place on the map
-                <br />
-                to a job well done.
-              </h2>
-            </div>
-            <p>
-              Clear information for the client.
-              <br />
-              The right context for the technician.
-            </p>
+            <h2 id="services-title">Maintenance services</h2>
+            <p>For facilities teams and field technicians.</p>
           </div>
           <div className="feature-grid">
-            {features.map(
-              ({ number, icon: Icon, title, description, color }) => (
-                <article className="feature-card" key={number}>
-                  <div className="feature-card__top">
-                    <span className={`icon-tile icon-tile--${color}`}>
-                      <Icon size={23} strokeWidth={1.6} aria-hidden="true" />
-                    </span>
-                    <span className="feature-card__number">/{number}</span>
-                  </div>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </article>
-              ),
-            )}
-          </div>
-        </section>
-
-        <section
-          className="workflow-section page-width"
-          id="workflow"
-          aria-labelledby="workflow-title"
-        >
-          <div className="workflow-intro">
-            <p className="eyebrow">A SHARED WAY FORWARD</p>
-            <h2 id="workflow-title">
-              Different roles.
-              <br />
-              Same destination.
-            </h2>
-            <p>
-              From the first report to the final update, everyone knows where
-              things stand.
-            </p>
-            <div className="role-labels">
-              <span>Client</span>
-              <span className="role-labels__connector" />
-              <span>Technician</span>
-            </div>
-          </div>
-          <ol className="step-list">
-            {steps.map(([title, description], index) => (
-              <li className="step" key={title}>
-                <span className="step__number">
-                  {index === 2 ? (
-                    <Check size={17} aria-hidden="true" />
-                  ) : (
-                    `0${index + 1}`
-                  )}
-                </span>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
+            {features.map(({ icon: Icon, title, description, color }) => (
+              <article className="feature-card" key={title}>
+                <div className="feature-card__top">
+                  <span className={`icon-tile icon-tile--${color}`}><Icon size={23} aria-hidden="true" /></span>
                 </div>
-              </li>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </article>
             ))}
-          </ol>
+          </div>
         </section>
 
-        <section
-          className="coming-next page-width"
-          aria-label="Platform availability"
-        >
-          <div className="coming-next__icon">
-            <Radio size={22} aria-hidden="true" />
+        <section className="workflow-section page-width landing-workflow" id="workflow" aria-labelledby="workflow-title">
+          <div className="illustration-wrap">
+            <img src={fieldService} alt="A technician checking field equipment with a diagnostic tool."
+              width="1536" height="1024" loading="lazy" />
           </div>
           <div>
-            <h2>A little closer to being connected.</h2>
-            <p>
-              This is a preview of Intervia. Client and technician workspaces
-              are coming soon.
-            </p>
+            <h2 id="workflow-title">From breakdown to resolution</h2>
+            <ol className="step-list">
+              {steps.map(([title, description], index) => (
+                <li className="step" key={title}>
+                  <span className="step__number" aria-hidden="true">{index + 1}</span>
+                  <div><h3>{title}</h3><p>{description}</p></div>
+                </li>
+              ))}
+            </ol>
           </div>
-          <span className="coming-next__badge">
-            <span className="status-dot" /> Taking shape
-          </span>
+        </section>
+
+        <section className="landing-cta page-width" aria-labelledby="workspace-title">
+          <ClipboardList size={28} aria-hidden="true" />
+          <div>
+            <h2 id="workspace-title">Open your maintenance workspace</h2>
+            <p>Use your client or technician account to get started.</p>
+          </div>
+          <Link className="button button--primary" to={workspace}>{workspaceLabel} <ArrowRight size={17} aria-hidden="true" /></Link>
         </section>
       </main>
 
       <footer className="site-footer page-width">
         <Brand footer />
-        <p>Places. People. Progress.</p>
         <span>© {new Date().getFullYear()} Intervia</span>
       </footer>
     </div>

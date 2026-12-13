@@ -6,6 +6,7 @@ import '../styles/client-sites.css';
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
+  const clientHome = useMatch('/client');
   const newSite = useMatch('/client/sites/new');
   const editSite = useMatch('/client/sites/:siteId/edit');
   const newReport = useMatch('/client/interventions/new');
@@ -26,8 +27,12 @@ export default function DashboardLayout() {
       <div className="dashboard-content">
         <header className="dashboard-header">
           <nav aria-label="Breadcrumb" className="dashboard-breadcrumb">
-            {isTechnician ? <span>Technician workspace</span> : <Link to="/client">Client workspace</Link>}
-            <span aria-hidden="true">/</span>
+            {clientHome ? <span aria-current="page">Client workspace</span> : (
+              <>
+                {isTechnician ? <span>Technician workspace</span> : <Link to="/client">Client workspace</Link>}
+                <span aria-hidden="true">/</span>
+              </>
+            )}
             {isTechnician ? (
               missionDetail ? <span aria-current="page">Mission details</span> :
               <span aria-current="page">{missions ? 'My missions' : nearbyReports ? 'Nearby reports' : 'My position'}</span>
@@ -43,7 +48,7 @@ export default function DashboardLayout() {
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">{newReport ? 'Report a breakdown' : 'Report details'}</span>
               </>
-            ) : <span aria-current="page">{statisticsPage ? 'Sector statistics' : reportsPage ? 'My reports' : 'Sites'}</span>}
+            ) : !clientHome && <span aria-current="page">{statisticsPage ? 'Sector statistics' : reportsPage ? 'My reports' : 'Sites'}</span>}
           </nav>
           <div className="dashboard-header__account">
             <time dateTime={now.toISOString()}>{now.toLocaleDateString('en-US', { dateStyle: 'medium' })}</time>

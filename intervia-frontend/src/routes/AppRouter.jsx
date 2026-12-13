@@ -27,8 +27,8 @@ export default function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route element={<ProtectedRoute roles={['client']} />}>
-        <Route path="/client" element={<WorkspacePage />} />
         <Route element={<DashboardLayout />}>
+          <Route path="/client" element={<WorkspacePage />} />
           <Route path="/client/statistics" element={<SectorStatisticsPage />} />
           <Route path="/client/sites" element={<SitesPage />} />
           <Route path="/client/sites/new" element={<CreateSitePage />} />

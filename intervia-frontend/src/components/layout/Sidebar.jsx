@@ -1,11 +1,12 @@
 import { ChartNoAxesColumn, ClipboardList, ClipboardPlus, LayoutDashboard, LogOut, MapPin, Radar } from 'lucide-react';
 import { NavLink } from 'react-router';
+import { getRoleHome } from '../../config/auth.js';
 import Brand from '../ui/Brand.jsx';
 
 export default function Sidebar({ initials, name, onLogout, role }) {
   return (
     <aside className="dashboard-rail">
-      <Brand iconOnly />
+      <Brand iconOnly to={getRoleHome(role)} label="Intervia workspace" />
       <nav aria-label={role === "technician" ? "Technician navigation" : "Client navigation"} className="dashboard-rail__nav">
         {role === 'technician' ? (
           <>
