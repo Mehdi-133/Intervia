@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import authRoutes from "./routes/auth.routes.js";
 import sectorRoutes from "./routes/sector.routes.js";
+import statisticsRoutes from "./routes/statistics.routes.js";
 import siteRoutes from "./routes/site.routes.js";
 import technicianRoutes from "./routes/technician.routes.js";
 import interventionRoutes from "./routes/intervention.routes.js";
@@ -25,6 +26,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/secteurs", sectorRoutes);
 app.use("/api/sites", siteRoutes);
+app.use("/api/statistiques", statisticsRoutes);
 app.use("/api/interventions", interventionRoutes);
 app.use("/api/techniciens", technicianRoutes);
 
