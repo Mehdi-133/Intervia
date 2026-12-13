@@ -23,10 +23,29 @@ export function findParticipantInterventions(user, { status, sector }) {
   return Intervention.find(filters).select("-notes").sort({ createdAt: -1, _id: -1 }).lean();
 }
 
-export function findInterventionForParticipant(id, user) {
-  return Intervention.findOne({ _id: id, ...participantFilter(user) })
-    .populate("site", "name address").populate("notes.author", "name")
+async function interventionDetails(query) {
+  const intervention = await query
+    .populate("site", "name address")
+    .populate("notes.author", "name")
+    .populate({
+      path: "history.author",
+      select: "name",
+      transform: (user, id) => user ?? id,
+    })
     .lean();
+
+  if (!intervention) return null;
+
+  intervention.history = intervention.history.map(({ author, ...event }) => ({
+    ...event,
+    author: author?._id ?? author,
+    authorName: author?.name ?? null,
+  }));
+  return intervention;
+}
+
+export function findInterventionForParticipant(id, user) {
+  return interventionDetails(Intervention.findOne({ _id: id, ...participantFilter(user) }));
 }
 
 export function hasActiveMission(technicianId) {
@@ -86,25 +105,25 @@ export async function isOpenInterventionWithinRadius(id, location, radiusKm) {
 
 export function assignOpenIntervention(id, technician, date) {
   const status = "assigned";
-  return Intervention.findOneAndUpdate(
+  return interventionDetails(Intervention.findOneAndUpdate(
     { _id: id, status: "reported", technician: null },
     {
       $set: { technician, status },
       $push: { history: { status, author: technician, date } },
     },
     { returnDocument: "after", runValidators: true },
-  ).populate("site", "name address").populate("notes.author", "name").lean();
+  ));
 }
 
 export function updateMissionStatus(id, technician, previousStatus, status, date) {
   const changes = { status };
   if (status === "completed") changes.completedAt = date;
 
-  return Intervention.findOneAndUpdate(
+  return interventionDetails(Intervention.findOneAndUpdate(
     { _id: id, technician, status: previousStatus },
     { $set: changes, $push: { history: { status, author: technician, date } } },
     { returnDocument: "after", runValidators: true },
-  ).populate("site", "name address").populate("notes.author", "name").lean();
+  ));
 }
 
 export function isAssignedMission(id, technician) {
