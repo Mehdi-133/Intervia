@@ -233,3 +233,5 @@
 .nearby-results li { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding-top: 12px; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
 .nearby-results p { margin: 4px 0 0; color: var(--color-muted); }
 .nearby-results .site-badge { flex-shrink: 0; }
+.nearby-result-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 8px; }
+.nearby-result-actions .ui-button { min-height: 34px; padding: 6px 12px; }

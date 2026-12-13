@@ -39,6 +39,7 @@ export default function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route path="/technician" element={<TechnicianPositionPage />} />
           <Route path="/technician/nearby" element={<NearbyReportsPage />} />
+          <Route path="/technician/missions/:id" element={<InterventionDetailsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

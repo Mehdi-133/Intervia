@@ -12,6 +12,7 @@ export default function InterventionDetailsPage() {
   const { id } = useParams();
   const { search } = useLocation();
   const { user, token, logout } = useAuth();
+  const isTechnician = user.role === 'technician';
   const report = useInterventionQuery(user.id, token, id);
   const errorStatus = report.error?.response?.status;
 
@@ -21,7 +22,7 @@ export default function InterventionDetailsPage() {
     <>
       <div className="catalog-heading">
         <h1>{report.data?.title ?? 'Report details'}</h1>
-        <Link className="ui-button ui-button--secondary" to={{ pathname: '/client/interventions', search }}>Back to reports</Link>
+        <Link className="ui-button ui-button--secondary" to={{ pathname: isTechnician ? '/technician/nearby' : '/client/interventions', search }}>{isTechnician ? 'Back to nearby reports' : 'Back to reports'}</Link>
       </div>
       {report.isPending && <EmptyState title="Loading report…" role="status" />}
       {report.isError && (
