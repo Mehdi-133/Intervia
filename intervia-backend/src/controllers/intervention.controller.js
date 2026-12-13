@@ -1,10 +1,11 @@
 import { findParticipantInterventions } from "../repositories/intervention.repository.js";
-import { claimIntervention, createIntervention, getInterventionDetails, searchNearbyInterventions, transitionMission } from "../services/intervention.service.js";
+import { addInterventionNote, claimIntervention, createIntervention, getInterventionDetails, searchNearbyInterventions, transitionMission } from "../services/intervention.service.js";
 import { AppError } from "../utils/AppError.js";
 import createInterventionSchema, {
   claimInterventionSchema,
   interventionFiltersSchema,
   interventionIdSchema,
+  interventionNoteSchema,
   nearbyInterventionsSchema,
   missionStatusSchema,
 } from "../validations/intervention.validation.js";
@@ -90,6 +91,21 @@ export async function updateMissionStatusController(req, res, next) {
 
     const intervention = await transitionMission(id.data, req.user.id, body.data.status);
     return res.json({ intervention });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function addInterventionNoteController(req, res, next) {
+  try {
+    const id = interventionIdSchema.safeParse(req.params.id);
+    const body = interventionNoteSchema.safeParse(req.body);
+    if (!id.success || !body.success) {
+      return next(new AppError("Provide a valid intervention ID and a note of 1 to 1,000 characters", 400));
+    }
+
+    const note = await addInterventionNote(id.data, req.user, body.data.text);
+    return res.status(201).json({ note });
   } catch (error) {
     return next(error);
   }

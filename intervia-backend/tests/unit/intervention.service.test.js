@@ -8,10 +8,12 @@ const isOpenInterventionWithinRadius = jest.fn();
 const findTechnicianSearchState = jest.fn();
 
 jest.unstable_mockModule("../../src/repositories/intervention.repository.js", () => ({
+  appendInterventionNote: jest.fn(),
   assignOpenIntervention,
   findInterventionForParticipant: jest.fn(),
   findNearbyInterventions: jest.fn(),
   hasActiveMission,
+  hasInterventionParticipant: jest.fn(),
   insertIntervention: jest.fn(),
   isAssignedMission,
   updateMissionStatus,

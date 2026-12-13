@@ -235,3 +235,8 @@
 .nearby-results .site-badge { flex-shrink: 0; }
 .nearby-result-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 8px; }
 .nearby-result-actions .ui-button { min-height: 34px; padding: 6px 12px; }
+
+.observation-form { display: grid; gap: 12px; justify-items: start; }
+.observation-form .ui-field { width: 100%; }
+.observation-form textarea.observation-input { height: auto; min-height: 96px; padding-block: 12px; resize: vertical; font: inherit; }
+.observation-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

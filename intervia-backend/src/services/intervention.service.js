@@ -1,9 +1,11 @@
 import mongoose from "mongoose";
 import {
+  appendInterventionNote,
   assignOpenIntervention,
   findInterventionForParticipant,
   findNearbyInterventions,
   hasActiveMission,
+  hasInterventionParticipant,
   insertIntervention,
   isAssignedMission,
   isOpenInterventionWithinRadius,
@@ -91,4 +93,14 @@ export async function transitionMission(id, technicianId, requestedStatus) {
   if (!(await isAssignedMission(id, technicianId))) throw new AppError("Intervention not found", 404);
 
   throw new AppError("This status change is not allowed", 409);
+}
+
+export async function addInterventionNote(id, user, text) {
+  const note = { text, author: user.id, date: new Date() };
+  const intervention = await appendInterventionNote(id, user, note);
+
+  if (intervention) return intervention.notes[0];
+  if (!(await hasInterventionParticipant(id, user))) throw new AppError("Intervention not found", 404);
+
+  throw new AppError("Notes cannot be added to a completed intervention", 409);
 }

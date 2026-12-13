@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  addInterventionNoteController,
   claimInterventionController,
   createInterventionController,
   getInterventionController,
@@ -17,6 +18,7 @@ router.get("/proches", authenticate, authorizeRoles("technician"), listNearbyInt
 router.get("/:id", authenticate, authorizeRoles("client", "technician"), getInterventionController);
 router.patch("/:id/prise-en-charge", authenticate, authorizeRoles("technician"), claimInterventionController);
 router.patch("/:id/statut", authenticate, authorizeRoles("technician"), updateMissionStatusController);
+router.post("/:id/notes", authenticate, authorizeRoles("client", "technician"), addInterventionNoteController);
 router.post("/", authenticate, authorizeRoles("client"), createInterventionController);
 
 export default router;

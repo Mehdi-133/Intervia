@@ -570,4 +570,64 @@ describe("Technician mission lifecycle", () => {
     await claim(assignee.id, nextReport.id).expect(200);
   });
 
+  test("participants can add valid notes and still read them after closure", async () => {
+    const [report] = reports;
+    const [assignee, other] = technicians;
+    const path = `/api/interventions/${report.id}`;
+    const addNote = (user, body) => asUser(user, request(app).post(`${path}/notes`)).send(body);
+    const transition = (status) => asUser(assignee.id, request(app).patch(`${path}/statut`)).send({ status });
+
+    await request(app).post(`${path}/notes`).send({ text: "No token" }).expect(401);
+    await addNote(assignee.id, { text: "Before assignment" }).expect(404);
+    await claim(assignee.id, report.id).expect(200);
+    await addNote(other.id, { text: "Wrong technician" }).expect(404);
+    await addNote(clientB, { text: "Wrong client" }).expect(404);
+
+    await addNote(clientA, { text: "   " }).expect(400);
+    await addNote(clientA, { text: "x".repeat(1001) }).expect(400);
+    await addNote(clientA, { text: "Forged", author: other.id }).expect(400);
+    await addNote(clientA, { text: "Forged", date: "2000-01-01" }).expect(400);
+
+    const before = Date.now();
+    const clientNote = (await addNote(clientA, { text: "  Pump stopped  " }).expect(201)).body.note;
+    expect(clientNote).toMatchObject({ text: "Pump stopped", author: clientA.toString() });
+    expect(Date.parse(clientNote.date)).toBeGreaterThanOrEqual(before);
+    expect(Date.parse(clientNote.date)).toBeLessThanOrEqual(Date.now());
+
+    const technicianNote = (await addNote(assignee.id, { text: "x".repeat(1000) }).expect(201)).body.note;
+    expect(technicianNote).toMatchObject({ text: "x".repeat(1000), author: assignee.id });
+
+    await transition("en_cours").expect(200);
+    await transition("terminee").expect(200);
+    await addNote(clientA, { text: "After completion" }).expect(409);
+    await addNote(assignee.id, { text: "After completion" }).expect(409);
+    const { body } = await asUser(clientA, request(app).get(path)).expect(200);
+    expect(body.intervention.notes).toMatchObject([
+      { ...clientNote, author: { _id: clientA.toString(), name: "Client A" } },
+      { ...technicianNote, author: { _id: assignee.id, name: assignee.name } },
+    ]);
+  });
+
+  test("a note racing completion is stored only if its write wins", async () => {
+    const [report] = reports;
+    const [assignee] = technicians;
+    const path = `/api/interventions/${report.id}`;
+
+    await claim(assignee.id, report.id).expect(200);
+    await asUser(assignee.id, request(app).patch(`${path}/statut`)).send({ status: "en_cours" }).expect(200);
+
+    const [note, completion] = await Promise.all([
+      asUser(clientA, request(app).post(`${path}/notes`)).send({ text: "Concurrent note" }),
+      asUser(assignee.id, request(app).patch(`${path}/statut`)).send({ status: "terminee" }),
+    ]);
+    expect(completion.status).toBe(200);
+    expect([201, 409]).toContain(note.status);
+
+    const saved = await Intervention.findById(report.id).lean();
+    expect(saved.status).toBe("completed");
+    const winningNotes = completion.body.intervention.notes.map(({ _id }) => _id);
+    expect(saved.notes.map(({ _id }) => _id.toString())).toEqual(winningNotes);
+    expect(winningNotes).toEqual(note.status === 201 ? [note.body.note._id] : []);
+  });
+
 });

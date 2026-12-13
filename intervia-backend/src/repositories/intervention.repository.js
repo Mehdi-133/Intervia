@@ -11,19 +11,21 @@ export async function insertIntervention(report, session) {
   return intervention;
 }
 
-export function findParticipantInterventions({ id, role }, { status, sector }) {
-  const filters = role === "technician" ? { technician: id } : { client: id };
+function participantFilter({ id, role }) {
+  return role === "technician" ? { technician: id } : { client: id };
+}
+
+export function findParticipantInterventions(user, { status, sector }) {
+  const filters = participantFilter(user);
   if (status) filters.status = status;
   if (sector) filters.sector = sector;
 
-  return Intervention.find(filters).sort({ createdAt: -1, _id: -1 }).lean();
+  return Intervention.find(filters).select("-notes").sort({ createdAt: -1, _id: -1 }).lean();
 }
 
-export function findInterventionForParticipant(id, { id: userId, role }) {
-  const participant = role === "client" ? { client: userId } : { technician: userId };
-
-  return Intervention.findOne({ _id: id, ...participant })
-    .populate("site", "name address")
+export function findInterventionForParticipant(id, user) {
+  return Intervention.findOne({ _id: id, ...participantFilter(user) })
+    .populate("site", "name address").populate("notes.author", "name")
     .lean();
 }
 
@@ -91,7 +93,7 @@ export function assignOpenIntervention(id, technician, date) {
       $push: { history: { status, author: technician, date } },
     },
     { returnDocument: "after", runValidators: true },
-  ).populate("site", "name address").lean();
+  ).populate("site", "name address").populate("notes.author", "name").lean();
 }
 
 export function updateMissionStatus(id, technician, previousStatus, status, date) {
@@ -102,9 +104,21 @@ export function updateMissionStatus(id, technician, previousStatus, status, date
     { _id: id, technician, status: previousStatus },
     { $set: changes, $push: { history: { status, author: technician, date } } },
     { returnDocument: "after", runValidators: true },
-  ).populate("site", "name address").lean();
+  ).populate("site", "name address").populate("notes.author", "name").lean();
 }
 
 export function isAssignedMission(id, technician) {
   return Intervention.exists({ _id: id, technician });
+}
+
+export function appendInterventionNote(id, user, note) {
+  return Intervention.findOneAndUpdate(
+    { _id: id, ...participantFilter(user), status: { $ne: "completed" } },
+    { $push: { notes: note } },
+    { returnDocument: "after", runValidators: true },
+  ).select({ notes: { $slice: -1 } }).lean();
+}
+
+export function hasInterventionParticipant(id, user) {
+  return Intervention.exists({ _id: id, ...participantFilter(user) });
 }

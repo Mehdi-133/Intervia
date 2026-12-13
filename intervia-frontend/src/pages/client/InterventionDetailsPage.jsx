@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import SessionExpiredState from '../../components/auth/SessionExpiredState.jsx';
+import ObservationForm from '../../components/interventions/ObservationForm.jsx';
+import ObservationList from '../../components/interventions/ObservationList.jsx';
 import { reportStatusLabels } from '../../components/interventions/report-status.js';
 import StatusTimeline from '../../components/interventions/StatusTimeline.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -9,6 +11,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { interventionQueryKey, interventionsQueryKey, useInterventionQuery } from '../../hooks/useInterventionsQuery.js';
 
+import { addInterventionNote } from '../../services/intervention.service.js';
 import { updateMissionStatus } from '../../services/technician.service.js';
 
 const missionActions = {
@@ -39,9 +42,16 @@ export default function InterventionDetailsPage() {
       if ([404, 409].includes(error.response?.status)) return report.refetch();
     },
   });
+  const note = useMutation({
+    mutationFn: (text) => addInterventionNote(token, id, text),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: interventionQueryKey(user.id, id) }),
+    onError: (error) => {
+      if ([404, 409].includes(error.response?.status)) return report.refetch();
+    },
+  });
   const errorStatus = report.error?.response?.status;
 
-  if (errorStatus === 401 || transition.error?.response?.status === 401) return <SessionExpiredState onSignIn={logout} />;
+  if (errorStatus === 401 || transition.error?.response?.status === 401 || note.error?.response?.status === 401) return <SessionExpiredState onSignIn={logout} />;
 
   return (
     <>
@@ -69,7 +79,7 @@ export default function InterventionDetailsPage() {
             <p className="report-description">{report.data.description}</p>
             {action && (
               <div>
-                <Button loading={transition.isPending} onClick={() => transition.mutate(action.status)}>
+                <Button disabled={note.isPending} loading={transition.isPending} onClick={() => transition.mutate(action.status)}>
                   {action.label}
                 </Button>
               </div>
@@ -85,7 +95,22 @@ export default function InterventionDetailsPage() {
               </p>
             )}
           </section>
-          <StatusTimeline history={report.data.history} />
+          <div className="site-list">
+            <StatusTimeline history={report.data.history} />
+            <section className="dashboard-card catalog-details" aria-labelledby="observations-title">
+              <h2 id="observations-title">Observations</h2>
+              <ObservationList notes={report.data.notes ?? []} />
+              {report.data.status !== 'completed' && (
+                <ObservationForm key={id} onSubmit={note.mutateAsync} saving={note.isPending} disabled={transition.isPending} />
+              )}
+              {note.isSuccess && <p className="catalog-notice catalog-notice--success" role="status">Observation added</p>}
+              {note.isError && (
+                <p className="catalog-submit-error" role="alert">
+                  {note.error.response?.data?.message || 'Could not add the observation. Try again.'}
+                </p>
+              )}
+            </section>
+          </div>
         </div>
       )}
     </>

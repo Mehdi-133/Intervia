@@ -23,3 +23,10 @@ export async function getIntervention(token, id, signal) {
   });
   return data.intervention;
 }
+
+export async function addInterventionNote(token, id, text) {
+  const { data } = await api.post(`/interventions/${encodeURIComponent(id)}/notes`, { text }, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.note;
+}
