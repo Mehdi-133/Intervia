@@ -1,7 +1,13 @@
 import mongoose from "mongoose";
-import { findInterventionForParticipant, insertIntervention } from "../repositories/intervention.repository.js";
+import {
+  findInterventionForParticipant,
+  findNearbyInterventions,
+  hasActiveMission,
+  insertIntervention,
+} from "../repositories/intervention.repository.js";
 import { activeSectorExists } from "../repositories/sector.repository.js";
 import { findOwnedSite, lockSiteForFirstReport } from "../repositories/site.repository.js";
+import { findTechnicianSearchState } from "../repositories/user.repository.js";
 import { AppError } from "../utils/AppError.js";
 
 export function createIntervention(clientId, { title, description, site: siteId }) {
@@ -35,4 +41,13 @@ export async function getInterventionDetails(id, user) {
   if (!intervention) throw new AppError("Intervention not found", 404);
 
   return intervention;
+}
+
+export async function searchNearbyInterventions(technicianId, radiusKm) {
+  const technician = await findTechnicianSearchState(technicianId);
+  if (!technician?.availability) throw new AppError("Set your availability before searching", 409);
+  if (!technician.location) throw new AppError("Save your position before searching", 409);
+  if (await hasActiveMission(technicianId)) throw new AppError("Finish your active mission before searching", 409);
+
+  return findNearbyInterventions(technician.location, radiusKm);
 }

@@ -18,3 +18,7 @@ const createInterventionSchema = z
   .strict();
 
 export default createInterventionSchema;
+
+export const nearbyInterventionsSchema = z.object({
+  radiusKm: z.string().trim().min(1).pipe(z.coerce.number().min(0.1).max(50)),
+}).strict();

@@ -18,3 +18,29 @@ export async function saveTechnicianPosition(token, { lat, lng }) {
   });
   return data;
 }
+
+const availabilityPath = '/techniciens/me/disponibilite';
+
+export async function getTechnicianAvailability(token, signal) {
+  const { data } = await api.get(availabilityPath, {
+    signal,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.availability;
+}
+
+export async function saveTechnicianAvailability(token, availability) {
+  const { data } = await api.patch(availabilityPath, { availability }, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.availability;
+}
+
+export async function getNearbyReports(token, radiusKm, signal) {
+  const { data } = await api.get('/interventions/proches', {
+    params: { radiusKm },
+    signal,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.interventions;
+}

@@ -11,8 +11,8 @@ import Site from "../src/models/site.model.js";
 import User from "../src/models/user.model.js";
 
 const fixture = randomUUID();
-const [clientA, clientB, technician, activeSector, inactiveSector, siteA, siteB, alternateSector] =
-  Array.from({ length: 8 }, () => new mongoose.Types.ObjectId());
+const [clientA, clientB, technician, activeSector, inactiveSector, siteA, siteB, alternateSector, nearbyTechnician] =
+  Array.from({ length: 9 }, () => new mongoose.Types.ObjectId());
 
 function asUser(id, apiRequest) {
   const token = jwt.sign({}, env.jwtSecret, {
@@ -33,6 +33,7 @@ beforeAll(async () => {
     { _id: clientA, name: "Client A", email: `catalog-a-${fixture}@intervia.test`, password: "unused-by-jwt-test", role: "client" },
     { _id: clientB, name: "Client B", email: `catalog-b-${fixture}@intervia.test`, password: "unused-by-jwt-test", role: "client" },
     { _id: technician, name: "Technician", email: `catalog-t-${fixture}@intervia.test`, password: "unused-by-jwt-test", role: "technician" },
+    { _id: nearbyTechnician, name: "Nearby Technician", email: `nearby-t-${fixture}@intervia.test`, password: "unused-by-jwt-test", role: "technician" },
   ]);
   await Sector.create([
     { _id: activeSector, code: `ACTIVE-${fixture}`, label: "Active sector" },
@@ -54,7 +55,7 @@ afterAll(async () => {
       Intervention.deleteMany({ client: { $in: [clientA, clientB] } }),
       Site.deleteMany({ owner: { $in: [clientA, clientB, technician] } }),
       Sector.deleteMany({ _id: { $in: [activeSector, inactiveSector, alternateSector] } }),
-      User.deleteMany({ _id: { $in: [clientA, clientB, technician] } }),
+      User.deleteMany({ _id: { $in: [clientA, clientB, technician, nearbyTechnician] } }),
     ]);
   } finally {
     await mongoose.disconnect();
@@ -384,4 +385,75 @@ test("only a technician can save a valid position and its server timestamp", asy
   expect(body).toEqual({ location, positionUpdatedAt: saved.positionUpdatedAt.toISOString() });
   expect(saved.location).toEqual(location);
   await asUser(technician, request(app).get(path)).expect(200, body);
+});
+
+test("nearby search enforces technician eligibility and returns at most five public results by distance", async () => {
+  const availabilityPath = "/api/techniciens/me/disponibilite";
+  const nearbyPath = "/api/interventions/proches";
+  const search = (radiusKm) => asUser(nearbyTechnician, request(app).get(nearbyPath)).query({ radiusKm });
+  const availability = (user, value) => asUser(user, request(app).patch(availabilityPath)).send({ availability: value });
+  const origin = { type: "Point", coordinates: [0, 0] };
+
+  await request(app).get(nearbyPath).query({ radiusKm: 1 }).expect(401);
+  await asUser(clientA, request(app).get(nearbyPath)).query({ radiusKm: 1 }).expect(403);
+  await asUser(clientA, request(app).get(availabilityPath)).expect(403);
+  await asUser(nearbyTechnician, request(app).get(availabilityPath)).expect(200, { availability: false });
+  await availability(clientA, true).expect(403);
+  await availability(nearbyTechnician, "true").expect(400);
+  await search(1).expect(409, { status: "error", message: "Set your availability before searching" });
+  await availability(nearbyTechnician, true).expect(200, { availability: true });
+  await asUser(nearbyTechnician, request(app).get(availabilityPath)).expect(200, { availability: true });
+  await search(1).expect(409, { status: "error", message: "Save your position before searching" });
+  await asUser(nearbyTechnician, request(app).patch("/api/techniciens/me/position")).send({ location: origin }).expect(200);
+  await search(undefined).expect(400);
+  await search("abc").expect(400);
+  await search(0.09).expect(400);
+  await search(50.01).expect(400);
+
+  await Intervention.init();
+  expect(await Intervention.collection.indexes()).toEqual(expect.arrayContaining([
+    expect.objectContaining({ key: { location: "2dsphere" } }),
+  ]));
+  const site = await Site.create({
+    name: "Nearby workshop",
+    address: "Test address",
+    owner: clientA,
+    sector: activeSector,
+    location: origin,
+  });
+  const createReport = (longitude, changes = {}) => Intervention.create({
+    title: "Nearby pump",
+    description: "Private report description",
+    client: clientA,
+    site: site._id,
+    sector: activeSector,
+    location: { ...origin, coordinates: [longitude, 0] },
+    history: [{ author: clientA, status: "reported", date: new Date() }],
+    ...changes,
+  });
+  const open = await Promise.all([0.001, 0.002, 0.003, 0.004, 0.005, 0.006].map((longitude) => createReport(longitude)));
+  const assigned = await createReport(0, { status: "assigned", technician: nearbyTechnician });
+  await search(1).expect(409, { status: "error", message: "Finish your active mission before searching" });
+  await Intervention.updateOne({ _id: assigned.id }, { $set: { status: "completed" } });
+
+  await createReport(0, { status: "assigned", technician });
+  await createReport(0.02);
+  await search(0.1).expect(200, { interventions: [] });
+  const closer = await search(0.35).expect(200);
+  expect(closer.body.interventions.map(({ _id }) => _id)).toEqual(open.slice(0, 3).map(({ id }) => id));
+
+  const { body } = await search(1).expect(200);
+  expect(body.interventions.map(({ _id }) => _id)).toEqual(open.slice(0, 5).map(({ id }) => id));
+  expect(body.interventions[0]).toEqual({
+    _id: open[0].id,
+    title: open[0].title,
+    siteName: site.name,
+    sector: activeSector.toString(),
+    distanceKm: expect.any(Number),
+    coordinates: [0.001, 0],
+  });
+  body.interventions.forEach(({ distanceKm }, index) => {
+    expect(distanceKm).toBeCloseTo(0.11132 * (index + 1), 3);
+  });
+  await search(50).expect(200);
 });

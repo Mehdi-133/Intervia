@@ -56,6 +56,8 @@ const interventionSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+interventionSchema.index({ location: "2dsphere" });
+
 const Intervention = mongoose.model("Intervention", interventionSchema);
 
 export default Intervention;
