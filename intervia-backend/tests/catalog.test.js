@@ -394,20 +394,26 @@ test("nearby search enforces technician eligibility and returns at most five pub
   const availability = (user, value) => asUser(user, request(app).patch(availabilityPath)).send({ availability: value });
   const origin = { type: "Point", coordinates: [0, 0] };
 
+  await request(app).get(nearbyPath).query({ radiusKm: 1 }).expect(401);
   await asUser(clientA, request(app).get(nearbyPath)).query({ radiusKm: 1 }).expect(403);
   await asUser(clientA, request(app).get(availabilityPath)).expect(403);
   await asUser(nearbyTechnician, request(app).get(availabilityPath)).expect(200, { availability: false });
   await availability(clientA, true).expect(403);
   await availability(nearbyTechnician, "true").expect(400);
-  await search(1).expect(409);
+  await search(1).expect(409, { status: "error", message: "Set your availability before searching" });
   await availability(nearbyTechnician, true).expect(200, { availability: true });
   await asUser(nearbyTechnician, request(app).get(availabilityPath)).expect(200, { availability: true });
-  await search(1).expect(409);
+  await search(1).expect(409, { status: "error", message: "Save your position before searching" });
   await asUser(nearbyTechnician, request(app).patch("/api/techniciens/me/position")).send({ location: origin }).expect(200);
+  await search(undefined).expect(400);
+  await search("abc").expect(400);
   await search(0.09).expect(400);
   await search(50.01).expect(400);
 
   await Intervention.init();
+  expect(await Intervention.collection.indexes()).toEqual(expect.arrayContaining([
+    expect.objectContaining({ key: { location: "2dsphere" } }),
+  ]));
   const site = await Site.create({
     name: "Nearby workshop",
     address: "Test address",
@@ -427,7 +433,7 @@ test("nearby search enforces technician eligibility and returns at most five pub
   });
   const open = await Promise.all([0.001, 0.002, 0.003, 0.004, 0.005, 0.006].map((longitude) => createReport(longitude)));
   const assigned = await createReport(0, { status: "assigned", technician: nearbyTechnician });
-  await search(1).expect(409);
+  await search(1).expect(409, { status: "error", message: "Finish your active mission before searching" });
   await Intervention.updateOne({ _id: assigned.id }, { $set: { status: "completed" } });
 
   await createReport(0, { status: "assigned", technician });
@@ -446,6 +452,8 @@ test("nearby search enforces technician eligibility and returns at most five pub
     distanceKm: expect.any(Number),
     coordinates: [0.001, 0],
   });
-  expect(body.interventions[0].distanceKm).toBeCloseTo(0.111, 3);
+  body.interventions.forEach(({ distanceKm }, index) => {
+    expect(distanceKm).toBeCloseTo(0.11132 * (index + 1), 3);
+  });
   await search(50).expect(200);
 });
