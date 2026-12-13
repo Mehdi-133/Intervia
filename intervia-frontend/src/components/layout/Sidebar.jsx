@@ -1,4 +1,4 @@
-import { ClipboardList, ClipboardPlus, LayoutDashboard, LogOut, MapPin, Radar } from 'lucide-react';
+import { ChartNoAxesColumn, ClipboardList, ClipboardPlus, LayoutDashboard, LogOut, MapPin, Radar } from 'lucide-react';
 import { NavLink } from 'react-router';
 import Brand from '../ui/Brand.jsx';
 
@@ -29,6 +29,9 @@ export default function Sidebar({ initials, name, onLogout, role }) {
             </NavLink>
             <NavLink className="dashboard-rail__action" to="/client/interventions" end aria-label="My reports" title="My reports">
               <ClipboardList size={22} aria-hidden="true" />
+            </NavLink>
+            <NavLink className="dashboard-rail__action" to="/client/statistics" aria-label="Sector statistics" title="Sector statistics">
+              <ChartNoAxesColumn size={22} aria-hidden="true" />
             </NavLink>
             <NavLink className="dashboard-rail__action" to="/client/interventions/new" aria-label="Report a breakdown" title="Report a breakdown">
               <ClipboardPlus size={22} aria-hidden="true" />

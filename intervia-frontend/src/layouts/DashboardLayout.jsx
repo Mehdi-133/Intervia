@@ -9,6 +9,7 @@ export default function DashboardLayout() {
   const newSite = useMatch('/client/sites/new');
   const editSite = useMatch('/client/sites/:siteId/edit');
   const newReport = useMatch('/client/interventions/new');
+  const statisticsPage = useMatch('/client/statistics');
   const reportsPage = useMatch('/client/interventions');
   const reportDetail = useMatch('/client/interventions/:id');
   const missions = useMatch('/technician/missions');
@@ -42,7 +43,7 @@ export default function DashboardLayout() {
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">{newReport ? 'Report a breakdown' : 'Report details'}</span>
               </>
-            ) : <span aria-current="page">{reportsPage ? 'My reports' : 'Sites'}</span>}
+            ) : <span aria-current="page">{statisticsPage ? 'Sector statistics' : reportsPage ? 'My reports' : 'Sites'}</span>}
           </nav>
           <div className="dashboard-header__account">
             <time dateTime={now.toISOString()}>{now.toLocaleDateString('en-US', { dateStyle: 'medium' })}</time>

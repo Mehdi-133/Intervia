@@ -11,6 +11,7 @@ import DashboardLayout from '../layouts/DashboardLayout.jsx';
 const MissionsPage = lazy(() => import('../pages/technician/MissionsPage.jsx'));
 const NearbyReportsPage = lazy(() => import('../pages/technician/NearbyReportsPage.jsx'));
 const TechnicianPositionPage = lazy(() => import('../pages/technician/TechnicianPositionPage.jsx'));
+const SectorStatisticsPage = lazy(() => import('../pages/client/SectorStatisticsPage.jsx'));
 const SitesPage = lazy(() => import('../pages/client/SitesPage.jsx'));
 const CreateSitePage = lazy(() => import('../pages/client/CreateSitePage.jsx'));
 
@@ -28,6 +29,7 @@ export default function AppRouter() {
       <Route element={<ProtectedRoute roles={['client']} />}>
         <Route path="/client" element={<WorkspacePage />} />
         <Route element={<DashboardLayout />}>
+          <Route path="/client/statistics" element={<SectorStatisticsPage />} />
           <Route path="/client/sites" element={<SitesPage />} />
           <Route path="/client/sites/new" element={<CreateSitePage />} />
           <Route path="/client/interventions" element={<InterventionsPage />} />

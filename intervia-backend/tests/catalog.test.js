@@ -675,3 +675,63 @@ describe("Technician mission lifecycle", () => {
   });
 
 });
+
+describe("GET /api/statistiques/secteurs", () => {
+  const path = "/api/statistiques/secteurs";
+  const period = { from: "2025-04-01", to: "2025-04-02" };
+
+  function statistics(user, query = period) {
+    return asUser(user, request(app).get(path)).query(query);
+  }
+
+  function report({ client = clientA, sector = activeSector, at, minutes }) {
+    const createdAt = new Date(at);
+    const completed = minutes !== undefined;
+
+    return {
+      title: "Sector statistics fixture",
+      description: "Test report",
+      client,
+      site: client.equals(clientA) ? siteA : siteB,
+      sector,
+      location: { type: "Point", coordinates: [0, 0] },
+      createdAt,
+      status: completed ? "completed" : "reported",
+      completedAt: completed ? new Date(createdAt.getTime() + minutes * 60_000) : undefined,
+      history: [{ status: "reported", date: createdAt, author: client }],
+    };
+  }
+
+  test("aggregates only the requesting client's reports by report date, including inactive sectors", async () => {
+    await Intervention.insertMany([
+      report({ at: "2025-04-01T00:00:00.000Z", minutes: 30 }),
+      report({ at: "2025-04-02T23:59:59.999Z", minutes: 90 }),
+      report({ at: "2025-04-02T10:00:00.000Z" }),
+      report({ at: "2025-03-31T23:59:59.999Z", minutes: 15 }),
+      report({ at: "2025-04-03T00:00:00.000Z", minutes: 3 }),
+      report({ at: "2025-04-01T11:00:00.000Z", client: clientB, minutes: 10 }),
+      report({ at: "2025-04-02T12:00:00.000Z", sector: inactiveSector }),
+      report({ at: "2025-04-02T13:00:00.000Z", sector: alternateSector, minutes: 0 }),
+    ]);
+
+    const { body } = await statistics(clientA).expect(200);
+    expect(body.sectors).toHaveLength(3);
+    expect(body.sectors).toEqual(expect.arrayContaining([
+      { sectorId: activeSector.toString(), label: "Active sector", total: 3, completed: 2, averageMinutes: 60 },
+      { sectorId: inactiveSector.toString(), label: "Inactive sector", total: 1, completed: 0, averageMinutes: null },
+      { sectorId: alternateSector.toString(), label: "Alternate active sector", total: 1, completed: 1, averageMinutes: 0 },
+    ]));
+    await statistics(clientB).expect(200, {
+      sectors: [{ sectorId: activeSector.toString(), label: "Active sector", total: 1, completed: 1, averageMinutes: 10 }],
+    });
+    await statistics(clientA, { from: "2025-01-01", to: "2025-01-02" }).expect(200, { sectors: [] });
+  });
+
+  test("requires a client session and rejects invalid periods or caller-supplied client IDs", async () => {
+    await request(app).get(path).expect(401);
+    await statistics(technician).expect(403);
+    await statistics(clientA, { from: "2025-02-30" }).expect(400);
+    await statistics(clientA, { from: period.to, to: period.from }).expect(400);
+    await statistics(clientA, { ...period, client: clientB.toString() }).expect(400);
+  });
+});

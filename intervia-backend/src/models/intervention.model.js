@@ -61,6 +61,7 @@ const interventionSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+interventionSchema.index({ client: 1, createdAt: -1 });
 interventionSchema.index({ location: "2dsphere" });
 
 interventionSchema.index({ technician: 1 }, {
