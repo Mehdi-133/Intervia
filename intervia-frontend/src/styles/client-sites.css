@@ -256,3 +256,11 @@
 }
 .report-timeline__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--color-muted); font-size: 13px; }
 .report-timeline__meta time { margin: 0; }
+
+.sector-indicators__table { margin-top: 16px; overflow-x: auto; }
+.sector-indicators table { width: 100%; border-collapse: collapse; text-align: left; }
+.sector-indicators th, .sector-indicators td { padding: 12px; border-bottom: 1px solid var(--color-border); }
+.sector-indicators thead th { background: var(--color-sage); }
+.sector-indicators tbody tr:last-child > * { border-bottom: 0; }
+.sector-indicators td { font-variant-numeric: tabular-nums; }
+.sector-period-error { flex-basis: 100%; }
