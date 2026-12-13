@@ -458,3 +458,72 @@ test("nearby search enforces technician eligibility and returns at most five pub
   });
   await search(50).expect(200);
 });
+
+describe("PATCH /api/interventions/:id/prise-en-charge", () => {
+  const location = { type: "Point", coordinates: [0, 0] };
+  let technicians;
+  let reports;
+
+  beforeEach(async () => {
+    await Intervention.init();
+    technicians = await User.create(["first", "second"].map((name) => ({
+      name,
+      email: `claim-${name}-${randomUUID()}@intervia.test`,
+      password: "unused-by-jwt-test",
+      role: "technician",
+      availability: true,
+      location,
+    })));
+    reports = await Intervention.create(["Pump", "Breaker"].map((title) => ({
+      title,
+      description: "Test report",
+      site: siteA,
+      client: clientA,
+      sector: activeSector,
+      location,
+      status: "reported",
+      history: [{ status: "reported", date: new Date(), author: clientA }],
+    })));
+  });
+
+  afterEach(async () => {
+    if (technicians) await User.deleteMany({ _id: { $in: technicians.map(({ _id }) => _id) } });
+  });
+
+  function claim(userId, reportId, radiusKm = 1) {
+    return asUser(userId, request(app).patch(`/api/interventions/${reportId}/prise-en-charge`)).send({ radiusKm });
+  }
+
+  test.each([
+    ["two technicians claim one report", 1, 0],
+    ["one technician claims two reports", 0, 1],
+  ])("%s and only one assignment is recorded", async (_case, technicianIndex, reportIndex) => {
+    const responses = await Promise.all([
+      claim(technicians[0].id, reports[0].id),
+      claim(technicians[technicianIndex].id, reports[reportIndex].id),
+    ]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const { intervention } = responses.find(({ status }) => status === 200).body;
+
+    const saved = await Intervention.find({ _id: { $in: reports.map(({ _id }) => _id) } }).lean();
+    const [assigned] = saved.filter(({ status }) => status === "assigned");
+    expect(saved.map(({ status }) => status).sort()).toEqual(["assigned", "reported"]);
+    expect(assigned._id.toString()).toBe(intervention._id);
+    expect(assigned.technician.toString()).toBe(intervention.technician);
+    expect(assigned.history.map(({ status }) => status)).toEqual(["reported", "assigned"]);
+    expect(assigned.history[1]).toMatchObject({ author: assigned.technician, date: expect.any(Date) });
+    expect(saved.find(({ status }) => status === "reported").history).toHaveLength(1);
+  });
+
+  test("enforces role, valid radius, and distance", async () => {
+    const [report] = reports;
+    const [technician] = technicians;
+    await claim(clientA, report.id).expect(403);
+    await claim(technician.id, report.id, 50.1).expect(400);
+    await User.updateOne({ _id: technician._id }, { $set: { "location.coordinates": [1, 0] } });
+    await claim(technician.id, report.id, 50).expect(409);
+    const saved = await Intervention.findById(report.id).lean();
+    expect(saved.status).toBe("reported");
+    expect(saved.history).toHaveLength(1);
+  });
+});
