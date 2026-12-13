@@ -459,7 +459,7 @@ test("nearby search enforces technician eligibility and returns at most five pub
   await search(50).expect(200);
 });
 
-describe("PATCH /api/interventions/:id/prise-en-charge", () => {
+describe("Technician mission lifecycle", () => {
   const location = { type: "Point", coordinates: [0, 0] };
   let technicians;
   let reports;
@@ -526,4 +526,48 @@ describe("PATCH /api/interventions/:id/prise-en-charge", () => {
     expect(saved.status).toBe("reported");
     expect(saved.history).toHaveLength(1);
   });
+  test("lists only the assignee's missions and permits start then completion while unavailable", async () => {
+    const [report, nextReport] = reports;
+    const [assignee, other] = technicians;
+    const list = (userId) => asUser(userId, request(app).get("/api/interventions"));
+    const update = (userId, status) => asUser(userId, request(app).patch(`/api/interventions/${report.id}/statut`))
+      .send({ status });
+    const search = () => asUser(assignee.id, request(app).get("/api/interventions/proches")).query({ radiusKm: 1 });
+
+    await claim(assignee.id, report.id).expect(200);
+    const { body } = await list(assignee.id).expect(200);
+    expect(body.interventions.map(({ _id }) => _id)).toEqual([report.id]);
+    await list(other.id).expect(200, { interventions: [] });
+
+    await update(other.id, "en_cours").expect(404);
+    await update(clientA, "en_cours").expect(403);
+    await update(assignee.id, "reported").expect(400);
+    await update(assignee.id, "terminee").expect(409);
+    await search().expect(409);
+
+    await asUser(assignee.id, request(app).patch("/api/techniciens/me/disponibilite"))
+      .send({ availability: false }).expect(200);
+    const started = await Promise.all([update(assignee.id, "en_cours"), update(assignee.id, "en_cours")]);
+    expect(started.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(started.find(({ status }) => status === 200).body.intervention.status).toBe("in_progress");
+
+    const completed = await update(assignee.id, "terminee").expect(200);
+    await update(assignee.id, "terminee").expect(409);
+    await update(assignee.id, "en_cours").expect(409);
+    const saved = await Intervention.findById(report.id).lean();
+    expect(saved.status).toBe("completed");
+    expect(saved.technician.toString()).toBe(assignee.id);
+    expect(saved.history.map(({ status }) => status)).toEqual(["reported", "assigned", "in_progress", "completed"]);
+    expect(saved.history.slice(2).every(({ author }) => author.toString() === assignee.id)).toBe(true);
+    expect(saved.completedAt).toEqual(saved.history.at(-1).date);
+    expect(completed.body.intervention.completedAt).toBe(saved.completedAt.toISOString());
+    expect((await User.findById(assignee.id)).availability).toBe(false);
+
+    await asUser(assignee.id, request(app).patch("/api/techniciens/me/disponibilite"))
+      .send({ availability: true }).expect(200);
+    const available = await search().expect(200);
+    expect(available.body.interventions.map(({ _id }) => _id)).toContain(nextReport.id);
+    await claim(assignee.id, nextReport.id).expect(200);
+  });
+
 });
