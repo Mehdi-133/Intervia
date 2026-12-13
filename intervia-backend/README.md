@@ -1,5 +1,7 @@
 # Intervia
 
+Voir la [documentation du projet](../README.md) et le [contrat API](docs/api-contract.md).
+
 ## Local demo dataset
 
 From the repository root, start the local Compose services and run the seeder with a password you choose for the demo accounts.

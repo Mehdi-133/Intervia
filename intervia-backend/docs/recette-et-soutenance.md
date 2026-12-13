@@ -59,7 +59,7 @@ curl -fsS http://localhost:3000/api/health
 - [Dépôt GitHub](https://github.com/Mehdi-133/Intervia), [README de démarrage et seed](../README.md), [tests d’intégration](../tests/catalog.test.js) et [planification Jira](planification.md) présents.
 - La [maquette](maquette.md) référence le projet Figma. La revue visuelle complète des écrans reste à valider dans Figma.
 - Le [diagramme de cas d’utilisation](conception/useCase.drawio) est présent et son XML est valide. Le [diagramme de classes](conception/classDiagram.drawio) est vide. [IN-60](https://mehdikarbitou-1769453505855.atlassian.net/browse/IN-60)
-- Le [contrat API](api-contract.md) est vide. [IN-62](https://mehdikarbitou-1769453505855.atlassian.net/browse/IN-62)
+- Le [contrat API](api-contract.md) était vide lors de la recette et a depuis été renseigné. [IN-62](https://mehdikarbitou-1769453505855.atlassian.net/browse/IN-62)
 - Les références Jira figurent dans les commits GitHub. La règle d’automatisation Jira et son exécution restent à confirmer dans le projet.
 
 Les résultats API et le build valident le fonctionnement local. Les contrôles navigateur restants et les lacunes des livrables ci-dessus restent ouverts pour la validation finale.
