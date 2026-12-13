@@ -46,6 +46,7 @@ const interventionSchema = new mongoose.Schema(
       default: "reported",
       required: true,
     },
+    completedAt: Date,
     history: {
       type: [historyEventSchema],
       required: true,

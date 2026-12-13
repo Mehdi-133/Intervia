@@ -1,11 +1,12 @@
-import { findClientInterventions } from "../repositories/intervention.repository.js";
-import { claimIntervention, createIntervention, getInterventionDetails, searchNearbyInterventions } from "../services/intervention.service.js";
+import { findParticipantInterventions } from "../repositories/intervention.repository.js";
+import { claimIntervention, createIntervention, getInterventionDetails, searchNearbyInterventions, transitionMission } from "../services/intervention.service.js";
 import { AppError } from "../utils/AppError.js";
 import createInterventionSchema, {
   claimInterventionSchema,
   interventionFiltersSchema,
   interventionIdSchema,
   nearbyInterventionsSchema,
+  missionStatusSchema,
 } from "../validations/intervention.validation.js";
 
 export async function createInterventionController(req, res, next) {
@@ -29,7 +30,7 @@ export async function listInterventions(req, res, next) {
       return next(new AppError("Invalid intervention filters", 400));
     }
 
-    const interventions = await findClientInterventions(req.user.id, result.data);
+    const interventions = await findParticipantInterventions(req.user, result.data);
     return res.json({ interventions });
   } catch (error) {
     return next(error);
@@ -73,6 +74,21 @@ export async function claimInterventionController(req, res, next) {
     }
 
     const intervention = await claimIntervention(id.data, req.user.id, body.data.radiusKm);
+    return res.json({ intervention });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function updateMissionStatusController(req, res, next) {
+  try {
+    const id = interventionIdSchema.safeParse(req.params.id);
+    const body = missionStatusSchema.safeParse(req.body);
+    if (!id.success || !body.success) {
+      return next(new AppError("Invalid mission ID or status", 400));
+    }
+
+    const intervention = await transitionMission(id.data, req.user.id, body.data.status);
     return res.json({ intervention });
   } catch (error) {
     return next(error);

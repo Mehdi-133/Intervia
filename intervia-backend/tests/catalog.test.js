@@ -338,9 +338,9 @@ describe("GET /api/interventions", () => {
     await get(clientA, query).expect(400);
   });
 
-  test("requires a signed-in client for the reports list", async () => {
+  test("requires authentication and hides unassigned reports from technicians", async () => {
     await request(app).get(path).expect(401);
-    await get(technician).expect(403);
+    await get(technician).expect(200, { interventions: [] });
   });
 
   test("returns site and history only to the reporting client or assigned technician", async () => {

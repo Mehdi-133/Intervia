@@ -11,8 +11,8 @@ export async function insertIntervention(report, session) {
   return intervention;
 }
 
-export function findClientInterventions(clientId, { status, sector }) {
-  const filters = { client: clientId };
+export function findParticipantInterventions({ id, role }, { status, sector }) {
+  const filters = role === "technician" ? { technician: id } : { client: id };
   if (status) filters.status = status;
   if (sector) filters.sector = sector;
 
@@ -92,4 +92,19 @@ export function assignOpenIntervention(id, technician, date) {
     },
     { returnDocument: "after", runValidators: true },
   ).populate("site", "name address").lean();
+}
+
+export function updateMissionStatus(id, technician, previousStatus, status, date) {
+  const changes = { status };
+  if (status === "completed") changes.completedAt = date;
+
+  return Intervention.findOneAndUpdate(
+    { _id: id, technician, status: previousStatus },
+    { $set: changes, $push: { history: { status, author: technician, date } } },
+    { returnDocument: "after", runValidators: true },
+  ).populate("site", "name address").lean();
+}
+
+export function isAssignedMission(id, technician) {
+  return Intervention.exists({ _id: id, technician });
 }

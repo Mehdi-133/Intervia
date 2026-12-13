@@ -11,6 +11,8 @@ jest.unstable_mockModule("../../src/repositories/intervention.repository.js", ()
   findNearbyInterventions: jest.fn(),
   hasActiveMission,
   insertIntervention: jest.fn(),
+  isAssignedMission: jest.fn(),
+  updateMissionStatus: jest.fn(),
   isOpenInterventionWithinRadius,
 }));
 jest.unstable_mockModule("../../src/repositories/user.repository.js", () => ({
