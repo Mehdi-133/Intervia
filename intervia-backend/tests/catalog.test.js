@@ -358,6 +358,7 @@ describe("GET /api/interventions", () => {
 
     await Intervention.updateOne({ _id: report.id }, { technician, status: "assigned" });
     await get(technician, detail).expect(200);
+    await Intervention.updateOne({ _id: report.id }, { $set: { status: "completed" } });
   });
 });
 

@@ -1,7 +1,8 @@
 import { findClientInterventions } from "../repositories/intervention.repository.js";
-import { createIntervention, getInterventionDetails, searchNearbyInterventions } from "../services/intervention.service.js";
+import { claimIntervention, createIntervention, getInterventionDetails, searchNearbyInterventions } from "../services/intervention.service.js";
 import { AppError } from "../utils/AppError.js";
 import createInterventionSchema, {
+  claimInterventionSchema,
   interventionFiltersSchema,
   interventionIdSchema,
   nearbyInterventionsSchema,
@@ -58,6 +59,21 @@ export async function listNearbyInterventions(req, res, next) {
 
     const interventions = await searchNearbyInterventions(req.user.id, result.data.radiusKm);
     return res.json({ interventions });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function claimInterventionController(req, res, next) {
+  try {
+    const id = interventionIdSchema.safeParse(req.params.id);
+    const body = claimInterventionSchema.safeParse(req.body);
+    if (!id.success || !body.success) {
+      return next(new AppError("Provide a valid report ID and a radius between 0.1 and 50 km", 400));
+    }
+
+    const intervention = await claimIntervention(id.data, req.user.id, body.data.radiusKm);
+    return res.json({ intervention });
   } catch (error) {
     return next(error);
   }
