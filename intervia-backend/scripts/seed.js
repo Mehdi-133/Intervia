@@ -1,9 +1,11 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { env } from "../src/config/env.js";
+import Intervention, { activeMissionStatuses } from "../src/models/intervention.model.js";
 import Sector from "../src/models/sector.model.js";
 import Site from "../src/models/site.model.js";
 import User from "../src/models/user.model.js";
+import { demoInterventions } from "./demo-interventions.js";
 
 const accounts = [
   { email: "demo-client-a@intervia.test", name: "Demo Client A", role: "client" },
@@ -40,34 +42,78 @@ async function seed() {
   }
 
   await mongoose.connect(env.mongoUri, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([User.init(), Sector.init(), Site.init()]);
+  await Promise.all([User.init(), Sector.init(), Site.init(), Intervention.createIndexes()]);
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const usersByEmail = new Map();
-  for (const account of accounts) {
-    const user = await User.findOneAndUpdate(
-      { email: account.email },
-      { $set: { ...account, password: passwordHash, availability: false } },
-      upsert,
-    );
-    usersByEmail.set(account.email, user._id);
-  }
+  const result = await mongoose.connection.transaction(async (session) => {
+    const options = { ...upsert, session };
+    const usersByEmail = new Map();
+    for (const account of accounts) {
+      const user = await User.findOneAndUpdate(
+        { email: account.email },
+        { $set: { ...account, password: passwordHash }, $setOnInsert: { availability: false } },
+        options,
+      );
+      usersByEmail.set(account.email, user._id);
+    }
 
-  const sectorsByCode = new Map();
-  for (const sector of sectors) {
-    const saved = await Sector.findOneAndUpdate({ code: sector.code }, { $set: sector }, upsert);
-    sectorsByCode.set(sector.code, saved._id);
-  }
+    for (const [email, coordinates] of [
+      ["demo-tech-a@intervia.test", [-7.619, 33.592]],
+      ["demo-tech-b@intervia.test", [-7.643, 33.536]],
+    ]) {
+      await User.updateOne(
+        { _id: usersByEmail.get(email), location: null },
+        { $set: { location: { type: "Point", coordinates }, positionUpdatedAt: new Date() } },
+        { session, runValidators: true },
+      );
+    }
 
-  for (const [_id, email, code, name, address, coordinates] of sites) {
-    await Site.findOneAndUpdate(
-      { _id },
-      { $set: { name, address, owner: usersByEmail.get(email), sector: sectorsByCode.get(code), location: { type: "Point", coordinates } } },
-      upsert,
-    );
-  }
+    const sectorsByCode = new Map();
+    for (const sector of sectors) {
+      const saved = await Sector.findOneAndUpdate({ code: sector.code }, { $set: sector }, options);
+      sectorsByCode.set(sector.code, saved._id);
+    }
 
-  console.log(`Seeded ${accounts.length} demo accounts, ${sectors.length} sectors, and ${sites.length} sites.`);
+    const savedSites = [];
+    for (const [_id, email, code, name, address, coordinates] of sites) {
+      const site = await Site.findOneAndUpdate(
+        { _id },
+        { $setOnInsert: { name, address, owner: usersByEmail.get(email), sector: sectorsByCode.get(code), location: { type: "Point", coordinates } } },
+        options,
+      ).lean();
+      savedSites.push(site);
+    }
+
+    const technician = usersByEmail.get("demo-tech-b@intervia.test");
+    let inserted = 0;
+    let skipped = 0;
+    for (const report of demoInterventions(savedSites, technician)) {
+      if (await Intervention.exists({ _id: report._id }).session(session)) continue;
+
+      if (report.status === "assigned" && await Intervention.exists({
+        technician, status: { $in: activeMissionStatuses },
+      }).session(session)) {
+        skipped += 1;
+        continue;
+      }
+
+      await Intervention.create([report], { session, timestamps: false });
+      await Site.updateOne(
+        {
+          _id: report.site,
+          $or: [{ firstReportAt: null }, { firstReportAt: { $gt: report.createdAt } }],
+        },
+        { $set: { firstReportAt: report.createdAt } },
+        { session },
+      );
+      inserted += 1;
+    }
+
+    return { inserted, skipped };
+  });
+
+  console.log(`Seeded ${accounts.length} demo accounts, ${sectors.length} sectors, and ${sites.length} sites. Added ${result.inserted} demo reports.`);
+  if (result.skipped) console.log("Skipped the assigned demo report because Technician B already has an active mission.");
 }
 
 try {
