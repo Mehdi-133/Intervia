@@ -5,7 +5,9 @@ import {
   findNearbyInterventions,
   hasActiveMission,
   insertIntervention,
+  isAssignedMission,
   isOpenInterventionWithinRadius,
+  updateMissionStatus,
 } from "../repositories/intervention.repository.js";
 import { activeSectorExists } from "../repositories/sector.repository.js";
 import { findOwnedSite, lockSiteForFirstReport } from "../repositories/site.repository.js";
@@ -74,4 +76,19 @@ export async function claimIntervention(id, technicianId, radiusKm) {
     }
     throw error;
   }
+}
+
+const missionTransitions = {
+  en_cours: { from: "assigned", to: "in_progress" },
+  terminee: { from: "in_progress", to: "completed" },
+};
+
+export async function transitionMission(id, technicianId, requestedStatus) {
+  const { from, to } = missionTransitions[requestedStatus];
+  const mission = await updateMissionStatus(id, technicianId, from, to, new Date());
+
+  if (mission) return mission;
+  if (!(await isAssignedMission(id, technicianId))) throw new AppError("Intervention not found", 404);
+
+  throw new AppError("This status change is not allowed", 409);
 }

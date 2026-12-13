@@ -1,5 +1,7 @@
 import { jest } from "@jest/globals";
 
+const isAssignedMission = jest.fn();
+const updateMissionStatus = jest.fn();
 const assignOpenIntervention = jest.fn();
 const hasActiveMission = jest.fn();
 const isOpenInterventionWithinRadius = jest.fn();
@@ -11,13 +13,15 @@ jest.unstable_mockModule("../../src/repositories/intervention.repository.js", ()
   findNearbyInterventions: jest.fn(),
   hasActiveMission,
   insertIntervention: jest.fn(),
+  isAssignedMission,
+  updateMissionStatus,
   isOpenInterventionWithinRadius,
 }));
 jest.unstable_mockModule("../../src/repositories/user.repository.js", () => ({
   findTechnicianSearchState,
 }));
 
-const { claimIntervention } = await import("../../src/services/intervention.service.js");
+const { claimIntervention, transitionMission } = await import("../../src/services/intervention.service.js");
 const location = { type: "Point", coordinates: [0, 0] };
 const ready = { availability: true, location };
 
@@ -49,4 +53,15 @@ test.each([
 
   await expect(claimIntervention("report-id", "tech-id", 5)).rejects.toMatchObject({ statusCode: 409 });
   expect(assignOpenIntervention).not.toHaveBeenCalled();
+});
+
+test("refuses completion for an assigned mission that has not started", async () => {
+  updateMissionStatus.mockResolvedValue(null);
+  isAssignedMission.mockResolvedValue(true);
+
+  await expect(transitionMission("report-id", "tech-id", "terminee"))
+    .rejects.toMatchObject({ statusCode: 409 });
+  expect(updateMissionStatus).toHaveBeenCalledWith(
+    "report-id", "tech-id", "in_progress", "completed", expect.any(Date),
+  );
 });
