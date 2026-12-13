@@ -51,3 +51,10 @@ export async function claimNearbyReport(token, id, radiusKm) {
   });
   return data.intervention;
 }
+
+export async function updateMissionStatus(token, id, status) {
+  const { data } = await api.patch(`/interventions/${encodeURIComponent(id)}/statut`, { status }, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return data.intervention;
+}

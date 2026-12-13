@@ -8,6 +8,7 @@ import NotFoundPage from '../pages/NotFoundPage.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import DashboardLayout from '../layouts/DashboardLayout.jsx';
 
+const MissionsPage = lazy(() => import('../pages/technician/MissionsPage.jsx'));
 const NearbyReportsPage = lazy(() => import('../pages/technician/NearbyReportsPage.jsx'));
 const TechnicianPositionPage = lazy(() => import('../pages/technician/TechnicianPositionPage.jsx'));
 const SitesPage = lazy(() => import('../pages/client/SitesPage.jsx'));
@@ -39,6 +40,7 @@ export default function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route path="/technician" element={<TechnicianPositionPage />} />
           <Route path="/technician/nearby" element={<NearbyReportsPage />} />
+          <Route path="/technician/missions" element={<MissionsPage />} />
           <Route path="/technician/missions/:id" element={<InterventionDetailsPage />} />
         </Route>
       </Route>

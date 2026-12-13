@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPin } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import SessionExpiredState from '../../components/auth/SessionExpiredState.jsx';
@@ -6,7 +7,14 @@ import StatusTimeline from '../../components/interventions/StatusTimeline.jsx';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
-import { useInterventionQuery } from '../../hooks/useInterventionsQuery.js';
+import { interventionQueryKey, interventionsQueryKey, useInterventionQuery } from '../../hooks/useInterventionsQuery.js';
+
+import { updateMissionStatus } from '../../services/technician.service.js';
+
+const missionActions = {
+  assigned: { status: 'en_cours', label: 'Start mission' },
+  in_progress: { status: 'terminee', label: 'Complete mission' },
+};
 
 export default function InterventionDetailsPage() {
   const { id } = useParams();
@@ -14,15 +22,32 @@ export default function InterventionDetailsPage() {
   const { user, token, logout } = useAuth();
   const isTechnician = user.role === 'technician';
   const report = useInterventionQuery(user.id, token, id);
+  const queryClient = useQueryClient();
+  const action = isTechnician ? missionActions[report.data?.status] : undefined;
+  const transition = useMutation({
+    mutationFn: (status) => updateMissionStatus(token, id, status),
+    onSuccess: async (mission) => {
+      const detailKey = interventionQueryKey(user.id, id);
+      await queryClient.cancelQueries({ queryKey: detailKey });
+      queryClient.setQueryData(detailKey, mission);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: interventionsQueryKey(user.id) }),
+        queryClient.invalidateQueries({ queryKey: ['nearby-reports', user.id] }),
+      ]);
+    },
+    onError: (error) => {
+      if ([404, 409].includes(error.response?.status)) return report.refetch();
+    },
+  });
   const errorStatus = report.error?.response?.status;
 
-  if (errorStatus === 401) return <SessionExpiredState onSignIn={logout} />;
+  if (errorStatus === 401 || transition.error?.response?.status === 401) return <SessionExpiredState onSignIn={logout} />;
 
   return (
     <>
       <div className="catalog-heading">
         <h1>{report.data?.title ?? 'Report details'}</h1>
-        <Link className="ui-button ui-button--secondary" to={{ pathname: isTechnician ? '/technician/nearby' : '/client/interventions', search }}>{isTechnician ? 'Back to nearby reports' : 'Back to reports'}</Link>
+        <Link className="ui-button ui-button--secondary" to={{ pathname: isTechnician ? '/technician/missions' : '/client/interventions', search }}>{isTechnician ? 'Back to missions' : 'Back to reports'}</Link>
       </div>
       {report.isPending && <EmptyState title="Loading report…" role="status" />}
       {report.isError && (
@@ -42,6 +67,23 @@ export default function InterventionDetailsPage() {
               </div>
             </div>
             <p className="report-description">{report.data.description}</p>
+            {action && (
+              <div>
+                <Button loading={transition.isPending} onClick={() => transition.mutate(action.status)}>
+                  {action.label}
+                </Button>
+              </div>
+            )}
+            {transition.isError && (
+              <p className="catalog-submit-error" role="alert">
+                {transition.error.response?.data?.message || 'Could not update the mission.'}
+              </p>
+            )}
+            {transition.isSuccess && (
+              <p className="catalog-notice catalog-notice--success" role="status">
+                {transition.data.status === 'completed' ? 'Mission completed' : 'Mission started'}
+              </p>
+            )}
           </section>
           <StatusTimeline history={report.data.history} />
         </div>

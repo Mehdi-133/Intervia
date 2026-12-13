@@ -11,6 +11,7 @@ export default function DashboardLayout() {
   const newReport = useMatch('/client/interventions/new');
   const reportsPage = useMatch('/client/interventions');
   const reportDetail = useMatch('/client/interventions/:id');
+  const missions = useMatch('/technician/missions');
   const missionDetail = useMatch('/technician/missions/:id');
   const nearbyReports = useMatch('/technician/nearby');
   const isTechnician = user.role === 'technician';
@@ -28,7 +29,7 @@ export default function DashboardLayout() {
             <span aria-hidden="true">/</span>
             {isTechnician ? (
               missionDetail ? <span aria-current="page">Mission details</span> :
-              <span aria-current="page">{nearbyReports ? 'Nearby reports' : 'My position'}</span>
+              <span aria-current="page">{missions ? 'My missions' : nearbyReports ? 'Nearby reports' : 'My position'}</span>
             ) : newSite || editSite ? (
               <>
                 <Link to="/client/sites">Sites</Link>

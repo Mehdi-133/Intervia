@@ -15,6 +15,9 @@ export default function Sidebar({ initials, name, onLogout, role }) {
             <NavLink className="dashboard-rail__action" to="/technician/nearby" aria-label="Nearby reports" title="Nearby reports">
               <Radar size={22} aria-hidden="true" />
             </NavLink>
+            <NavLink className="dashboard-rail__action" to="/technician/missions" aria-label="My missions" title="My missions">
+              <ClipboardList size={22} aria-hidden="true" />
+            </NavLink>
           </>
         ) : (
           <>
