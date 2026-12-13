@@ -630,4 +630,48 @@ describe("Technician mission lifecycle", () => {
     expect(winningNotes).toEqual(note.status === 201 ? [note.body.note._id] : []);
   });
 
+  test("both participants see exactly one attributed event per successful lifecycle step", async () => {
+    const [assignee, other] = technicians;
+    const site = await Site.create({
+      name: "History workshop", address: "Test address", owner: clientA, sector: activeSector, location,
+    });
+    const startedAt = Date.now();
+    const creation = await asUser(clientA, request(app).post("/api/interventions"))
+      .send({ title: "Lifecycle report", description: "Complete history test", site: site.id })
+      .expect(201);
+    const id = creation.body.intervention._id;
+    const path = `/api/interventions/${id}`;
+    const get = (userId) => asUser(userId, request(app).get(path));
+    const advance = (status) => asUser(assignee.id, request(app).patch(`${path}/statut`)).send({ status });
+
+    await get(assignee.id).expect(404);
+    await claim(assignee.id, id).expect(200);
+    await claim(other.id, id).expect(409);
+    await advance("terminee").expect(409);
+    await advance("en_cours").expect(200);
+    await advance("en_cours").expect(409);
+    const completion = await advance("terminee").expect(200);
+    await advance("terminee").expect(409);
+
+    const ownerView = await get(clientA).expect(200);
+    const assigneeView = await get(assignee.id).expect(200);
+    await get(clientB).expect(404);
+    await get(other.id).expect(404);
+
+    const { history } = ownerView.body.intervention;
+    expect(assigneeView.body.intervention.history).toEqual(history);
+    expect(completion.body.intervention.history).toEqual(history);
+    expect(history.map(({ status }) => status)).toEqual(["reported", "assigned", "in_progress", "completed"]);
+    expect(history.map(({ author, authorName }) => [author, authorName])).toEqual([
+      [clientA.toString(), "Client A"],
+      [assignee.id, assignee.name],
+      [assignee.id, assignee.name],
+      [assignee.id, assignee.name],
+    ]);
+    const dates = history.map(({ date }) => Date.parse(date));
+    expect(dates).toEqual([...dates].sort((first, second) => first - second));
+    expect(dates[0]).toBeGreaterThanOrEqual(startedAt);
+    expect(history.at(-1).date).toBe(ownerView.body.intervention.completedAt);
+  });
+
 });
